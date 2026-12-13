@@ -28,11 +28,12 @@ No se incluye una cuenta inicial: el despliegue debe crear usuarios con un hash 
 
 - `POST /api/auth/login` — recibe `{ "email": "...", "password": "..." }`, valida bcrypt, audita el acceso exitoso y entrega un JWT con expiración configurada.
 - `GET /api/auth/me` — valida el token Bearer y devuelve el usuario y rol activos asociados desde la base de datos.
-- `GET /api/patients` y `POST /api/patients` — búsqueda y registro de pacientes; requieren rol `admin` o `asistente`.
+- `GET /api/pacientes/dni/:dni` — busca un DNI exacto de 8 dígitos; responde `400` si el formato es inválido, `404` si no existe un paciente activo y `200` si lo encuentra. Requiere rol `admin` o `asistente`.
+- `GET /api/patients` y `POST /api/patients` — lista y registra pacientes; requieren rol `admin` o `asistente`.
 - `GET /api/appointments` — consulta de agenda; permite `admin` y `asistente` para toda la clínica, y `odontologo` únicamente para sus propias citas.
 - `POST /api/appointments` — agenda citas; requiere rol `admin` o `asistente`.
 
-Las rutas de pacientes y citas exigen JWT válido; los roles fuera de la matriz reciben `403`. El frontend permite el panel de agenda a `admin`, `asistente` y `odontologo`, pero solo muestra el registro de pacientes a `admin` y `asistente`. Este MVP aún no expone endpoints para gestión de personal/odontólogos, bloqueos horarios ni consulta de bitácora.
+Las rutas de pacientes y citas exigen JWT válido; los roles fuera de la matriz reciben `403`. El frontend permite el panel de agenda a `admin`, `asistente` y `odontologo`, pero solo muestra el área de admisión (búsqueda y registro de pacientes) a `admin` y `asistente`. Este MVP aún no expone endpoints para gestión de personal/odontólogos, bloqueos horarios ni consulta de bitácora.
 
 Las rutas protegidas esperan `Authorization: Bearer <token>`. Los usuarios y datos clínicos deben administrarse conforme a las políticas de privacidad aplicables. `Auditoria_Log` no admite inactivación porque debe conservar su valor histórico; las demás tablas de entidades incluyen `activo` para permitir baja lógica.
 
@@ -42,4 +43,4 @@ El esquema inicializa los roles `admin`, `odontologo`, `asistente` y `paciente`.
 
 Tablero: [DentalPlanner — Sprints 1–5](https://github.com/users/Jesusrd12/projects/1).
 
-Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01 está en `Hecho`; HU-02 y HU-03 están en `Sprint Backlog`; las otras 11 historias están en `Product Backlog`.
+Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01 y HU-02 están en `Hecho`; HU-03 está en `En revisión`; las otras 11 historias están en `Product Backlog`.

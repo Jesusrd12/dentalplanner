@@ -151,3 +151,77 @@ test('patient and appointment endpoints enforce authentication and role permissi
     });
   }
 });
+
+test('patient DNI search validates input, authorization, and active patient lookup', async () => {
+  const originalExecute = pool.execute;
+  const queries = [];
+  const patient = {
+    id: 7,
+    dni: '12345678',
+    nombres: 'Ana',
+    apellidos: 'Pérez',
+    telefono: null,
+    email: 'ana@example.test',
+    fecha_nacimiento: '1990-02-28'
+  };
+  pool.execute = async (sql, params) => {
+    queries.push({ sql, params });
+    return params[0] === patient.dni ? [[patient]] : [[]];
+  };
+
+  const app = express();
+  app.use('/api/patients', patientRoutes);
+  app.use('/api/pacientes', patientRoutes);
+  const server = app.listen(0, '127.0.0.1');
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.once('listening', resolve);
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+  async function request(path, role) {
+    return fetch(`${baseUrl}${path}`, {
+      headers: {
+        Connection: 'close',
+        ...(role ? { Authorization: `Bearer ${createToken(role)}` } : {})
+      }
+    });
+  }
+
+  try {
+    assert.equal((await request('/pacientes/dni/12345678')).status, 401);
+    assert.equal((await request('/pacientes/dni/12345678', 'paciente')).status, 403);
+
+    const invalidDni = await request('/pacientes/dni/1234ABCD', 'admin');
+    assert.equal(invalidDni.status, 400);
+    assert.match((await invalidDni.json()).error, /8 dígitos/);
+
+    for (const role of ['admin', 'asistente']) {
+      const found = await request('/pacientes/dni/12345678', role);
+      assert.equal(found.status, 200);
+      assert.deepEqual(await found.json(), patient);
+    }
+
+    const englishAlias = await request('/patients/dni/12345678', 'admin');
+    assert.equal(englishAlias.status, 200);
+
+    const missing = await request('/pacientes/dni/87654321', 'asistente');
+    assert.equal(missing.status, 404);
+    assert.match((await missing.json()).error, /No se encontró/);
+
+    assert.equal(queries.length, 4);
+    assert.ok(queries.every(({ sql }) => /dni = \? AND activo = 1/.test(sql)));
+    assert.deepEqual(queries.map(({ params }) => params), [
+      ['12345678'],
+      ['12345678'],
+      ['12345678'],
+      ['87654321']
+    ]);
+  } finally {
+    pool.execute = originalExecute;
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});

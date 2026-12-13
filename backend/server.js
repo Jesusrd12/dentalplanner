@@ -27,6 +27,7 @@ app.get('/api/health', async (req, res, next) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', patientRoutes);
+app.use('/api/pacientes', patientRoutes);
 app.use('/api/appointments', appointmentRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
