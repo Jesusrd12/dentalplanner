@@ -28,10 +28,11 @@ No se incluye una cuenta inicial: el despliegue debe crear usuarios con un hash 
 
 - `POST /api/auth/login` — recibe `{ "email": "...", "password": "..." }`, valida bcrypt, audita el acceso exitoso y entrega un JWT con expiración configurada.
 - `GET /api/auth/me` — valida el token Bearer y devuelve el usuario y rol activos asociados desde la base de datos.
-- `GET /api/patients` — lista pacientes activos; requiere autenticación.
-- `POST /api/patients` — crea un paciente; requiere rol `admin` o `asistente` (acepta `recepcionista` en tokens existentes). Valida DNI peruano de 8 dígitos y correo, evita duplicados de DNI/correo y registra auditoría en la misma transacción.
-- `GET /api/appointments` — lista citas activas; requiere autenticación.
-- `POST /api/appointments` — crea una cita; requiere rol `admin` o `asistente` (acepta `recepcionista` en tokens existentes). Valida intervalos y evita solapamientos del odontólogo o consultorio.
+- `GET /api/patients` y `POST /api/patients` — búsqueda y registro de pacientes; requieren rol `admin` o `asistente`.
+- `GET /api/appointments` — consulta de agenda; permite `admin` y `asistente` para toda la clínica, y `odontologo` únicamente para sus propias citas.
+- `POST /api/appointments` — agenda citas; requiere rol `admin` o `asistente`.
+
+Las rutas de pacientes y citas exigen JWT válido; los roles fuera de la matriz reciben `403`. El frontend permite el panel de agenda a `admin`, `asistente` y `odontologo`, pero solo muestra el registro de pacientes a `admin` y `asistente`. Este MVP aún no expone endpoints para gestión de personal/odontólogos, bloqueos horarios ni consulta de bitácora.
 
 Las rutas protegidas esperan `Authorization: Bearer <token>`. Los usuarios y datos clínicos deben administrarse conforme a las políticas de privacidad aplicables. `Auditoria_Log` no admite inactivación porque debe conservar su valor histórico; las demás tablas de entidades incluyen `activo` para permitir baja lógica.
 
