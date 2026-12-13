@@ -48,4 +48,4 @@ El esquema inicializa los roles `admin`, `odontologo`, `asistente` y `paciente`.
 
 Tablero: [DentalPlanner — Sprints 1–5](https://github.com/users/Jesusrd12/projects/1).
 
-Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-04 están en `Hecho`; HU-05 está en `En progreso`; HU-06–HU-14 permanecen en `Product Backlog`.
+Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-04 están en `Hecho`; GitHub todavía muestra HU-05 en `Product Backlog`, aunque su implementación local está en curso; HU-06–HU-14 permanecen en `Product Backlog`.
