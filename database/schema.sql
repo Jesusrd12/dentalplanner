@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS Odontologo (
   actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_odontologo_usuario (usuario_id),
+  UNIQUE KEY uq_odontologo_registro_profesional (registro_profesional),
   CONSTRAINT fk_odontologo_usuario FOREIGN KEY (usuario_id) REFERENCES Usuario (id)
 ) ENGINE=InnoDB;
 
@@ -68,6 +69,22 @@ CREATE TABLE IF NOT EXISTS Consultorio_sillon (
   PRIMARY KEY (id),
   UNIQUE KEY uq_consultorio_codigo (codigo)
 ) ENGINE=InnoDB;
+
+SET @odontologist_cop_unique_exists = (
+  SELECT COUNT(*)
+  FROM information_schema.statistics
+  WHERE table_schema = DATABASE()
+    AND table_name = 'Odontologo'
+    AND index_name = 'uq_odontologo_registro_profesional'
+);
+SET @odontologist_cop_unique_sql = IF(
+  @odontologist_cop_unique_exists = 0,
+  'ALTER TABLE Odontologo ADD UNIQUE KEY uq_odontologo_registro_profesional (registro_profesional)',
+  'SELECT 1'
+);
+PREPARE odontologist_cop_unique_stmt FROM @odontologist_cop_unique_sql;
+EXECUTE odontologist_cop_unique_stmt;
+DEALLOCATE PREPARE odontologist_cop_unique_stmt;
 
 CREATE TABLE IF NOT EXISTS Plantilla_recordatoria (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -8,6 +8,10 @@ const patientForm = document.querySelector('#patient-registration-form');
 const patientPanel = document.querySelector('#patient-registration-panel');
 const patientFormToggle = document.querySelector('#register-patient-toggle');
 const patientSearchForm = document.querySelector('#patient-search-form');
+const clinicManagementPanel = document.querySelector('#clinic-management-panel');
+const clinicManagementToggle = document.querySelector('#manage-clinic-toggle');
+const odontologistForm = document.querySelector('#odontologist-form');
+const chairForm = document.querySelector('#chair-form');
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 
@@ -29,6 +33,10 @@ function openDashboardForUser(user) {
   patientFormToggle.classList.toggle('hidden', !canManagePatients);
   patientPanel.classList.add('hidden');
   patientFormToggle.setAttribute('aria-expanded', 'false');
+  const canManageClinic = user.role === 'admin';
+  clinicManagementToggle.classList.toggle('hidden', !canManageClinic);
+  clinicManagementPanel.classList.add('hidden');
+  clinicManagementToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -92,6 +100,64 @@ async function loadAppointments() {
   }
 }
 
+async function loadClinicManagement() {
+  const odontologistsBody = document.querySelector('#odontologists-body');
+  const chairsBody = document.querySelector('#chairs-body');
+  odontologistsBody.replaceChildren();
+  chairsBody.replaceChildren();
+
+  try {
+    const [odontologists, chairs] = await Promise.all([
+      request('/odontologists'),
+      request('/chairs')
+    ]);
+
+    odontologists.forEach((odontologist) => {
+      const row = document.createElement('tr');
+      [
+        `${odontologist.nombres} ${odontologist.apellidos}`,
+        odontologist.registro_profesional,
+        odontologist.especialidad || '—',
+        odontologist.email
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      odontologistsBody.append(row);
+    });
+
+    chairs.forEach((chair) => {
+      const row = document.createElement('tr');
+      [chair.codigo, chair.nombre, chair.descripcion || '—', chair.activo ? 'Activo' : 'Inactivo']
+        .forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        });
+      const actionCell = document.createElement('td');
+      const button = document.createElement('button');
+      button.className = 'button button-quiet';
+      button.type = 'button';
+      button.textContent = chair.activo ? 'Desactivar' : 'Activar';
+      button.dataset.chairId = chair.id;
+      button.dataset.nextActive = String(!chair.activo);
+      actionCell.append(button);
+      row.append(actionCell);
+      chairsBody.append(row);
+    });
+  } catch (error) {
+    showMessage(document.querySelector('#dashboard-message'), error.message, true);
+  }
+}
+
+async function loadDashboardData(user) {
+  await loadAppointments();
+  if (user.role === 'admin') {
+    await loadClinicManagement();
+  }
+}
+
 function signOut() {
   localStorage.removeItem(tokenKey);
   localStorage.removeItem(legacyUserKey);
@@ -113,7 +179,7 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
     });
     localStorage.setItem(tokenKey, data.token);
     if (!openDashboardForUser(data.user)) return;
-    await loadAppointments();
+    await loadDashboardData(data.user);
   } catch (error) {
     showMessage(message, error.message, true);
   }
@@ -121,6 +187,11 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
 
 logoutButton.addEventListener('click', signOut);
 document.querySelector('#refresh-button').addEventListener('click', loadAppointments);
+clinicManagementToggle.addEventListener('click', () => {
+  const isHidden = clinicManagementPanel.classList.toggle('hidden');
+  clinicManagementToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadClinicManagement();
+});
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
   patientFormToggle.setAttribute('aria-expanded', String(!isHidden));
@@ -165,6 +236,62 @@ patientForm.addEventListener('submit', async (event) => {
   }
 });
 
+odontologistForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#odontologist-message');
+  const odontologist = Object.fromEntries(new FormData(odontologistForm).entries());
+  showMessage(message, 'Guardando odontólogo...', false);
+
+  try {
+    await request('/odontologists', {
+      method: 'POST',
+      body: JSON.stringify(odontologist)
+    });
+    odontologistForm.reset();
+    showMessage(message, 'Odontólogo registrado correctamente.', false);
+    await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+chairForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#chair-message');
+  const chair = Object.fromEntries(new FormData(chairForm).entries());
+  showMessage(message, 'Guardando sillón...', false);
+
+  try {
+    await request('/chairs', {
+      method: 'POST',
+      body: JSON.stringify(chair)
+    });
+    chairForm.reset();
+    showMessage(message, 'Sillón registrado correctamente.', false);
+    await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+document.querySelector('#chairs-body').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-chair-id]');
+  if (!button) return;
+
+  const message = document.querySelector('#chair-message');
+  showMessage(message, 'Actualizando sillón...', false);
+  try {
+    await request(`/chairs/${encodeURIComponent(button.dataset.chairId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ activo: button.dataset.nextActive === 'true' })
+    });
+    showMessage(message, 'Estado del sillón actualizado.', false);
+    await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
 async function restoreSession() {
   if (!localStorage.getItem(tokenKey)) {
     setAuthenticated(false);
@@ -174,7 +301,7 @@ async function restoreSession() {
   try {
     const data = await request('/auth/me');
     if (!openDashboardForUser(data.user)) return;
-    await loadAppointments();
+    await loadDashboardData(data.user);
   } catch (error) {
     setAuthenticated(false);
     showMessage(document.querySelector('#login-message'), error.message, true);

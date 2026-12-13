@@ -36,6 +36,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
             <button id="register-patient-toggle" class="button button-secondary" type="button" aria-expanded="false" aria-controls="patient-registration-panel">Registrar paciente</button>
             <button id="refresh-button" class="button button-secondary" type="button">Actualizar</button>
           </div>
@@ -83,6 +84,84 @@
             <button class="button button-primary" type="submit">Guardar paciente</button>
             <p id="patient-message" class="message" role="status" aria-live="polite"></p>
           </form>
+        </section>
+        <section id="clinic-management-panel" class="management-panel hidden" aria-labelledby="clinic-management-title">
+          <p class="eyebrow">ADMINISTRACIÓN</p>
+          <h2 id="clinic-management-title">Personal y sillones</h2>
+          <div class="management-grid">
+            <section aria-labelledby="odontologist-form-title">
+              <h3 id="odontologist-form-title">Registrar odontólogo</h3>
+              <form id="odontologist-form" class="management-form">
+                <div>
+                  <label for="odontologist-names">Nombres</label>
+                  <input id="odontologist-names" name="nombres" maxlength="100" required>
+                </div>
+                <div>
+                  <label for="odontologist-surnames">Apellidos</label>
+                  <input id="odontologist-surnames" name="apellidos" maxlength="100" required>
+                </div>
+                <div>
+                  <label for="odontologist-email">Correo electrónico</label>
+                  <input id="odontologist-email" name="email" type="email" maxlength="190" autocomplete="email" required>
+                </div>
+                <div>
+                  <label for="odontologist-password">Contraseña inicial</label>
+                  <input id="odontologist-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                </div>
+                <div>
+                  <label for="odontologist-cop">Registro COP</label>
+                  <input id="odontologist-cop" name="registro_profesional" maxlength="80" required>
+                </div>
+                <div>
+                  <label for="odontologist-specialty">Especialidad (opcional)</label>
+                  <input id="odontologist-specialty" name="especialidad" maxlength="120">
+                </div>
+                <div>
+                  <label for="odontologist-phone">Teléfono (opcional)</label>
+                  <input id="odontologist-phone" name="telefono" type="tel" maxlength="30">
+                </div>
+                <button class="button button-primary" type="submit">Guardar odontólogo</button>
+                <p id="odontologist-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section aria-labelledby="chair-form-title">
+              <h3 id="chair-form-title">Registrar sillón</h3>
+              <form id="chair-form" class="management-form">
+                <div>
+                  <label for="chair-code">Código</label>
+                  <input id="chair-code" name="codigo" maxlength="40" required>
+                </div>
+                <div>
+                  <label for="chair-name">Nombre</label>
+                  <input id="chair-name" name="nombre" maxlength="100" required>
+                </div>
+                <div>
+                  <label for="chair-description">Descripción (opcional)</label>
+                  <input id="chair-description" name="descripcion" maxlength="255">
+                </div>
+                <button class="button button-primary" type="submit">Guardar sillón</button>
+                <p id="chair-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+          </div>
+          <section class="management-list" aria-labelledby="odontologist-list-title">
+            <h3 id="odontologist-list-title">Odontólogos activos</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Odontólogo</th><th>Registro COP</th><th>Especialidad</th><th>Correo</th></tr></thead>
+                <tbody id="odontologists-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="management-list" aria-labelledby="chair-list-title">
+            <h3 id="chair-list-title">Sillones</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="chairs-body"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
         <div class="table-wrap">
           <table>
