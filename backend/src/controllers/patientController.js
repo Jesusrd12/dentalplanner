@@ -67,6 +67,27 @@ async function listPatients(req, res, next) {
   }
 }
 
+async function getPatientByDni(req, res, next) {
+  const { dni } = req.params;
+  if (!/^[0-9]{8}$/.test(dni)) {
+    return res.status(400).json({ error: 'El DNI debe contener exactamente 8 dígitos numéricos.' });
+  }
+
+  try {
+    const [patients] = await pool.execute(
+      `SELECT id, dni, nombres, apellidos, telefono, email, fecha_nacimiento
+       FROM Paciente WHERE dni = ? AND activo = 1 LIMIT 1`,
+      [dni]
+    );
+    if (!patients.length) {
+      return res.status(404).json({ error: 'No se encontró un paciente activo con ese DNI.' });
+    }
+    return res.json(patients[0]);
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function createPatient(req, res, next) {
   const validation = validatePatientInput(req.body);
   if (validation.error) {
@@ -122,4 +143,4 @@ async function createPatient(req, res, next) {
   }
 }
 
-module.exports = { listPatients, createPatient, validatePatientInput };
+module.exports = { listPatients, getPatientByDni, createPatient, validatePatientInput };

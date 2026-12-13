@@ -7,6 +7,7 @@ const logoutButton = document.querySelector('#logout-button');
 const patientForm = document.querySelector('#patient-registration-form');
 const patientPanel = document.querySelector('#patient-registration-panel');
 const patientFormToggle = document.querySelector('#register-patient-toggle');
+const patientSearchForm = document.querySelector('#patient-search-form');
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 
@@ -124,6 +125,26 @@ patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
   patientFormToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) document.querySelector('#patient-dni').focus();
+});
+
+patientSearchForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#patient-search-message');
+  const form = new FormData(patientSearchForm);
+  const dni = String(form.get('dni') || '').trim();
+  showMessage(message, 'Buscando paciente...', false);
+
+  try {
+    const patient = await request(`/pacientes/dni/${encodeURIComponent(dni)}`);
+    const fullName = `${patient.nombres} ${patient.apellidos}`;
+    showMessage(
+      message,
+      `Paciente encontrado: ${fullName}. DNI: ${patient.dni}. Correo: ${patient.email}.`,
+      false
+    );
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
 });
 
 patientForm.addEventListener('submit', async (event) => {

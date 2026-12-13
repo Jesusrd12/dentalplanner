@@ -44,6 +44,17 @@
         <section id="patient-registration-panel" class="patient-panel hidden" aria-labelledby="patient-registration-title">
           <p class="eyebrow">ADMISIÓN</p>
           <h2 id="patient-registration-title">Registrar paciente</h2>
+          <section class="patient-search" aria-labelledby="patient-search-title">
+            <h3 id="patient-search-title">Buscar paciente por DNI</h3>
+            <form id="patient-search-form" class="patient-search-form">
+              <div>
+                <label for="patient-search-dni">DNI</label>
+                <input id="patient-search-dni" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required>
+              </div>
+              <button class="button button-secondary" type="submit">Buscar</button>
+              <p id="patient-search-message" class="message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
           <form id="patient-registration-form" class="patient-form">
             <div>
               <label for="patient-dni">DNI</label>
