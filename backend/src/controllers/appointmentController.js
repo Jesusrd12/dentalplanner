@@ -2,6 +2,10 @@ const pool = require('../config/db');
 
 async function listAppointments(req, res, next) {
   try {
+    const odontologistFilter = req.user.role === 'odontologo'
+      ? ' AND o.usuario_id = ?'
+      : '';
+    const params = req.user.role === 'odontologo' ? [req.user.sub] : [];
     const [appointments] = await pool.execute(
       `SELECT c.id, c.inicio, c.fin, c.estado, c.motivo,
               p.id AS paciente_id, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
@@ -12,8 +16,9 @@ async function listAppointments(req, res, next) {
        INNER JOIN Odontologo o ON o.id = c.odontologo_id
        INNER JOIN Usuario u ON u.id = o.usuario_id
        INNER JOIN Consultorio_sillon s ON s.id = c.consultorio_id
-       WHERE c.activo = 1
-       ORDER BY c.inicio`
+       WHERE c.activo = 1${odontologistFilter}
+       ORDER BY c.inicio`,
+      params
     );
     return res.json(appointments);
   } catch (error) {

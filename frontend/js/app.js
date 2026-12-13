@@ -7,11 +7,30 @@ const logoutButton = document.querySelector('#logout-button');
 const patientForm = document.querySelector('#patient-registration-form');
 const patientPanel = document.querySelector('#patient-registration-panel');
 const patientFormToggle = document.querySelector('#register-patient-toggle');
+const dashboardRoles = ['admin', 'asistente', 'odontologo'];
+const patientManagementRoles = ['admin', 'asistente'];
 
 function setAuthenticated(isAuthenticated) {
   loginView.classList.toggle('hidden', isAuthenticated);
   dashboardView.classList.toggle('hidden', !isAuthenticated);
   logoutButton.classList.toggle('hidden', !isAuthenticated);
+}
+
+function openDashboardForUser(user) {
+  const loginMessage = document.querySelector('#login-message');
+  if (!user || !dashboardRoles.includes(user.role)) {
+    signOut();
+    showMessage(loginMessage, 'Su rol no tiene acceso a esta vista.', true);
+    return false;
+  }
+
+  const canManagePatients = patientManagementRoles.includes(user.role);
+  patientFormToggle.classList.toggle('hidden', !canManagePatients);
+  patientPanel.classList.add('hidden');
+  patientFormToggle.setAttribute('aria-expanded', 'false');
+  document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
+  setAuthenticated(true);
+  return true;
 }
 
 async function request(path, options) {
@@ -92,8 +111,7 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
       })
     });
     localStorage.setItem(tokenKey, data.token);
-    document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${data.user.nombre}`;
-    setAuthenticated(true);
+    if (!openDashboardForUser(data.user)) return;
     await loadAppointments();
   } catch (error) {
     showMessage(message, error.message, true);
@@ -134,8 +152,7 @@ async function restoreSession() {
 
   try {
     const data = await request('/auth/me');
-    document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${data.user.nombre}`;
-    setAuthenticated(true);
+    if (!openDashboardForUser(data.user)) return;
     await loadAppointments();
   } catch (error) {
     setAuthenticated(false);

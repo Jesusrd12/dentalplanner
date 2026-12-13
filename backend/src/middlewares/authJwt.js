@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-function authJwt(req, res, next) {
+function verifyToken(req, res, next) {
   const authorization = req.headers.authorization || '';
   const match = authorization.match(/^Bearer\s+(\S+)$/i);
 
@@ -26,4 +26,4 @@ function authJwt(req, res, next) {
   }
 }
 
-module.exports = authJwt;
+module.exports = verifyToken;
