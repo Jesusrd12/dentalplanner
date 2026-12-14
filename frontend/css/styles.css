@@ -45,6 +45,17 @@ input:focus { border-color: #168b7e; box-shadow: 0 0 0 3px #168b7e22; }
 .patient-form button, .patient-form .message { grid-column: 1 / -1; }
 .management-panel { margin: 24px 0; padding: 28px; background: #fff; border: 1px solid #e1ecea; border-radius: 12px; }
 .management-panel h2 { margin: 0; font-size: 1.25rem; }
+.agenda-filter { grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 12px; margin-top: 16px; }
+.agenda-filter > div { min-width: 0; }
+.agenda-filter label { display: block; margin: 0 0 8px; }
+.agenda-week-filter { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.agenda-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-top: 16px; }
+.agenda-metric { display: grid; gap: 4px; padding: 14px; background: #f3f8f7; border: 1px solid #e1ecea; border-radius: 10px; }
+.agenda-metric strong { font-size: 1.35rem; }
+.agenda-metric span { color: #718589; font-size: .82rem; }
+.agenda-list { margin-top: 24px; }
+.agenda-list h3 { margin: 0 0 12px; font-size: 1rem; }
+.agenda-note { margin: 0 0 12px; font-size: .85rem; }
 .management-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
 .management-grid h3, .management-list h3 { margin: 0; font-size: 1rem; }
 .management-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-top: 12px; }
@@ -73,6 +84,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .patient-form { grid-template-columns: 1fr; }
   .management-panel { padding: 22px; }
   .management-grid, .management-form { grid-template-columns: 1fr; }
+  .agenda-filter, .agenda-week-filter { grid-template-columns: 1fr; }
   .patient-search-form { grid-template-columns: 1fr; }
   .patient-search-form .message { grid-column: auto; }
   .patient-form button, .patient-form .message { grid-column: auto; }
