@@ -37,8 +37,11 @@ No se incluye una cuenta inicial: el despliegue debe crear usuarios con un hash 
 - `GET /api/chairs` — lista sillones; `admin` ve todos y `asistente` solo los activos.
 - `POST /api/chairs` — registra un sillón activo; requiere rol `admin`.
 - `PATCH /api/chairs/:id` — actualiza los datos o activa/inactiva lógicamente un sillón; requiere rol `admin`.
+- `GET /api/blocks` — lista bloqueos de sillón; `admin` y `asistente` ven todos y `odontologo` solo los activos.
+- `POST /api/blocks` — crea un bloqueo de mantenimiento en un sillón activo; exige intervalo y motivo, y responde `409` si se cruza con otro bloqueo o una cita activa. Requiere rol `admin` o `asistente`.
+- `PATCH /api/blocks/:id/cancel` — desactiva un bloqueo sin borrarlo; requiere rol `admin` o `asistente`.
 
-Las rutas protegidas exigen JWT válido; los roles fuera de la matriz reciben `403`. El frontend permite el panel de agenda a `admin`, `asistente` y `odontologo`, muestra admisión a `admin` y `asistente`, y muestra la administración de odontólogos y sillones solo a `admin`. Las mutaciones de odontólogos y sillones escriben `Auditoria_Log` dentro de la misma transacción. Este MVP aún no expone endpoints para bloqueos horarios ni consulta de bitácora.
+Las rutas protegidas exigen JWT válido; los roles fuera de la matriz reciben `403`. El frontend permite el panel de agenda y la consulta de bloqueos activos a `admin`, `asistente` y `odontologo`; solo `admin` y `asistente` pueden crear o desactivar bloqueos. La administración de odontólogos y sillones sigue limitada a `admin`. Las mutaciones de odontólogos, sillones y bloqueos escriben `Auditoria_Log` dentro de la misma transacción. Este MVP aún no expone consulta de bitácora.
 
 Las rutas protegidas esperan `Authorization: Bearer <token>`. Los usuarios y datos clínicos deben administrarse conforme a las políticas de privacidad aplicables. `Auditoria_Log` no admite inactivación porque debe conservar su valor histórico; las demás tablas de entidades incluyen `activo` para permitir baja lógica.
 
@@ -48,4 +51,4 @@ El esquema inicializa los roles `admin`, `odontologo`, `asistente` y `paciente`.
 
 Tablero: [DentalPlanner — Sprints 1–5](https://github.com/users/Jesusrd12/projects/1).
 
-Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-04 están en `Hecho`; GitHub todavía muestra HU-05 en `Product Backlog`, aunque su implementación local está en curso; HU-06–HU-14 permanecen en `Product Backlog`.
+Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-05 están en `Hecho`; HU-06 está en `En progreso`; HU-07–HU-14 permanecen en `Product Backlog`.
