@@ -12,8 +12,14 @@ const clinicManagementPanel = document.querySelector('#clinic-management-panel')
 const clinicManagementToggle = document.querySelector('#manage-clinic-toggle');
 const odontologistForm = document.querySelector('#odontologist-form');
 const chairForm = document.querySelector('#chair-form');
+const blockManagementPanel = document.querySelector('#block-management-panel');
+const blockManagementToggle = document.querySelector('#manage-blocks-toggle');
+const blockFormPanel = document.querySelector('#block-form-panel');
+const blockForm = document.querySelector('#block-form');
+const blockChairSelect = document.querySelector('#block-chair');
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
+let currentUser = null;
 
 function setAuthenticated(isAuthenticated) {
   loginView.classList.toggle('hidden', isAuthenticated);
@@ -37,6 +43,11 @@ function openDashboardForUser(user) {
   clinicManagementToggle.classList.toggle('hidden', !canManageClinic);
   clinicManagementPanel.classList.add('hidden');
   clinicManagementToggle.setAttribute('aria-expanded', 'false');
+  currentUser = user;
+  blockManagementToggle.classList.toggle('hidden', !dashboardRoles.includes(user.role));
+  blockManagementPanel.classList.add('hidden');
+  blockManagementToggle.setAttribute('aria-expanded', 'false');
+  blockFormPanel.classList.toggle('hidden', user.role === 'odontologo');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -151,6 +162,79 @@ async function loadClinicManagement() {
   }
 }
 
+function formatBlockDateTime(value) {
+  return String(value).replace('T', ' ').slice(0, 16);
+}
+
+async function loadBlockManagement() {
+  const body = document.querySelector('#blocks-body');
+  const listMessage = document.querySelector('#block-list-message');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando bloqueos...', false);
+
+  try {
+    const blocks = await request('/blocks');
+    if (!blockFormPanel.classList.contains('hidden')) {
+      const chairs = await request('/chairs');
+      const activeChairs = chairs.filter((chair) => Number(chair.activo) === 1);
+      blockChairSelect.replaceChildren();
+
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      placeholder.textContent = activeChairs.length
+        ? 'Selecciona un sillón'
+        : 'No hay sillones activos';
+      blockChairSelect.append(placeholder);
+
+      activeChairs.forEach((chair) => {
+        const option = document.createElement('option');
+        option.value = chair.id;
+        option.textContent = `${chair.codigo} — ${chair.nombre}`;
+        blockChairSelect.append(option);
+      });
+      blockForm.querySelector('button[type="submit"]').disabled = activeChairs.length === 0;
+    }
+
+    if (!blocks.length) {
+      showMessage(listMessage, 'No hay bloqueos registrados.', false);
+      return;
+    }
+
+    const canManageBlocks = currentUser
+      && ['admin', 'asistente'].includes(currentUser.role);
+    blocks.forEach((block) => {
+      const row = document.createElement('tr');
+      [
+        `${block.consultorio_codigo} — ${block.consultorio}`,
+        formatBlockDateTime(block.inicio),
+        formatBlockDateTime(block.fin),
+        block.motivo,
+        Number(block.activo) === 1 ? 'Activo' : 'Inactivo'
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      const actionCell = document.createElement('td');
+      if (canManageBlocks && Number(block.activo) === 1) {
+        const button = document.createElement('button');
+        button.className = 'button button-quiet';
+        button.type = 'button';
+        button.textContent = 'Desactivar';
+        button.dataset.blockId = block.id;
+        actionCell.append(button);
+      }
+      row.append(actionCell);
+      body.append(row);
+    });
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -191,6 +275,11 @@ clinicManagementToggle.addEventListener('click', () => {
   const isHidden = clinicManagementPanel.classList.toggle('hidden');
   clinicManagementToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadClinicManagement();
+});
+blockManagementToggle.addEventListener('click', () => {
+  const isHidden = blockManagementPanel.classList.toggle('hidden');
+  blockManagementToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadBlockManagement();
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -269,6 +358,43 @@ chairForm.addEventListener('submit', async (event) => {
     chairForm.reset();
     showMessage(message, 'Sillón registrado correctamente.', false);
     await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+blockForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#block-form-message');
+  const block = Object.fromEntries(new FormData(blockForm).entries());
+  block.consultorio_id = Number(block.consultorio_id);
+  showMessage(message, 'Guardando bloqueo...', false);
+
+  try {
+    await request('/blocks', {
+      method: 'POST',
+      body: JSON.stringify(block)
+    });
+    blockForm.reset();
+    showMessage(message, 'Bloqueo de mantenimiento creado.', false);
+    await loadBlockManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+document.querySelector('#blocks-body').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-block-id]');
+  if (!button) return;
+
+  const message = document.querySelector('#block-form-message');
+  showMessage(message, 'Desactivando bloqueo...', false);
+  try {
+    await request(`/blocks/${encodeURIComponent(button.dataset.blockId)}/cancel`, {
+      method: 'PATCH'
+    });
+    showMessage(message, 'Bloqueo desactivado.', false);
+    await loadBlockManagement();
   } catch (error) {
     showMessage(message, error.message, true);
   }

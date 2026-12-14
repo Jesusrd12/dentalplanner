@@ -8,7 +8,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
 .topbar { height: 80px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #dce9e7; }
 .brand { color: #173c43; font-size: 1.25rem; font-weight: 800; text-decoration: none; letter-spacing: -.04em; }
@@ -19,7 +19,7 @@ h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.0
 .muted { color: #718589; line-height: 1.55; }
 form { display: grid; gap: 10px; margin-top: 26px; }
 label { margin-top: 8px; font-size: .88rem; font-weight: 650; }
-input { width: 100%; padding: 12px 14px; color: #173c43; border: 1px solid #cddbd9; border-radius: 8px; outline: none; }
+input, select { width: 100%; padding: 12px 14px; color: #173c43; background: #fff; border: 1px solid #cddbd9; border-radius: 8px; outline: none; }
 input:focus { border-color: #168b7e; box-shadow: 0 0 0 3px #168b7e22; }
 .button { padding: 10px 16px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; }
 .button-primary { margin-top: 12px; color: #fff; background: #168b7e; }

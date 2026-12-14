@@ -36,6 +36,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
             <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
             <button id="register-patient-toggle" class="button button-secondary" type="button" aria-expanded="false" aria-controls="patient-registration-panel">Registrar paciente</button>
             <button id="refresh-button" class="button button-secondary" type="button">Actualizar</button>
@@ -162,6 +163,39 @@
               </table>
             </div>
           </section>
+        </section>
+        <section id="block-management-panel" class="management-panel hidden" aria-labelledby="block-management-title">
+          <p class="eyebrow">MANTENIMIENTO</p>
+          <h2 id="block-management-title">Bloqueos de sillón</h2>
+          <div id="block-form-panel">
+            <form id="block-form" class="management-form block-form">
+              <div>
+                <label for="block-chair">Consultorio/sillón</label>
+                <select id="block-chair" name="consultorio_id" required></select>
+              </div>
+              <div>
+                <label for="block-start">Inicio</label>
+                <input id="block-start" name="inicio" type="datetime-local" required>
+              </div>
+              <div>
+                <label for="block-end">Fin</label>
+                <input id="block-end" name="fin" type="datetime-local" required>
+              </div>
+              <div>
+                <label for="block-reason">Motivo de mantenimiento</label>
+                <input id="block-reason" name="motivo" maxlength="255" required>
+              </div>
+              <button class="button button-primary" type="submit">Crear bloqueo</button>
+              <p id="block-form-message" class="message" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <p id="block-list-message" class="message" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Sillón</th><th>Inicio</th><th>Fin</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="blocks-body"></tbody>
+            </table>
+          </div>
         </section>
         <div class="table-wrap">
           <table>
