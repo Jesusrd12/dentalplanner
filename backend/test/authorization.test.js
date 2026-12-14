@@ -27,8 +27,16 @@ async function withPoolStubs(callback) {
   };
   pool.getConnection = async () => ({
     async beginTransaction() {},
-    async execute(sql) {
-      if (sql.includes('SELECT id FROM Cita')) return [[]];
+    async execute(sql, params = []) {
+      if (sql.includes('FROM Paciente')) return [[{ id: params[0], activo: 1 }]];
+      if (sql.includes('FROM Odontologo')) {
+        return [[{ id: params[0], activo: 1, usuario_activo: 1, rol_activo: 1 }]];
+      }
+      if (sql.includes('FROM Consultorio_sillon')) {
+        return [[{ id: params[0], activo: 1 }]];
+      }
+      if (sql.includes('FROM Cita')) return [[]];
+      if (sql.includes('FROM Bloqueo_horario')) return [[]];
       if (sql.includes('INSERT INTO Paciente')) return [{ insertId: 101 }];
       if (sql.includes('INSERT INTO Cita')) return [{ insertId: 202 }];
       if (sql.includes('INSERT INTO Auditoria_Log')) return [{ affectedRows: 1 }];
