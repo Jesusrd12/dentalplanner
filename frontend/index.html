@@ -36,6 +36,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
             <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
             <button id="register-patient-toggle" class="button button-secondary" type="button" aria-expanded="false" aria-controls="patient-registration-panel">Registrar paciente</button>
@@ -196,6 +197,38 @@
               <tbody id="blocks-body"></tbody>
             </table>
           </div>
+        </section>
+        <section id="appointment-panel" class="management-panel hidden" aria-labelledby="appointment-panel-title">
+          <p class="eyebrow">ADMISIÓN</p>
+          <h2 id="appointment-panel-title">Agendar cita</h2>
+          <form id="appointment-form" class="management-form appointment-form">
+            <div>
+              <label for="appointment-patient">Paciente</label>
+              <select id="appointment-patient" name="paciente_id" required></select>
+            </div>
+            <div>
+              <label for="appointment-odontologist">Odontólogo</label>
+              <select id="appointment-odontologist" name="odontologo_id" required></select>
+            </div>
+            <div>
+              <label for="appointment-chair">Consultorio/sillón</label>
+              <select id="appointment-chair" name="consultorio_id" required></select>
+            </div>
+            <div>
+              <label for="appointment-start">Inicio</label>
+              <input id="appointment-start" name="inicio" type="datetime-local" required>
+            </div>
+            <div>
+              <label for="appointment-end">Fin</label>
+              <input id="appointment-end" name="fin" type="datetime-local" required>
+            </div>
+            <div>
+              <label for="appointment-reason">Motivo (opcional)</label>
+              <input id="appointment-reason" name="motivo" maxlength="255">
+            </div>
+            <button class="button button-primary" type="submit">Guardar cita</button>
+            <p id="appointment-message" class="message" role="status" aria-live="polite"></p>
+          </form>
         </section>
         <div class="table-wrap">
           <table>

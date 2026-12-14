@@ -17,6 +17,9 @@ const blockManagementToggle = document.querySelector('#manage-blocks-toggle');
 const blockFormPanel = document.querySelector('#block-form-panel');
 const blockForm = document.querySelector('#block-form');
 const blockChairSelect = document.querySelector('#block-chair');
+const appointmentPanel = document.querySelector('#appointment-panel');
+const appointmentToggle = document.querySelector('#appointment-toggle');
+const appointmentForm = document.querySelector('#appointment-form');
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 let currentUser = null;
@@ -48,6 +51,10 @@ function openDashboardForUser(user) {
   blockManagementPanel.classList.add('hidden');
   blockManagementToggle.setAttribute('aria-expanded', 'false');
   blockFormPanel.classList.toggle('hidden', user.role === 'odontologo');
+  const canScheduleAppointments = patientManagementRoles.includes(user.role);
+  appointmentToggle.classList.toggle('hidden', !canScheduleAppointments);
+  appointmentPanel.classList.add('hidden');
+  appointmentToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -235,6 +242,62 @@ async function loadBlockManagement() {
   }
 }
 
+function populateSelect(select, placeholderText, items, labelForItem) {
+  select.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  placeholder.textContent = items.length ? placeholderText : 'No hay opciones activas';
+  select.append(placeholder);
+
+  items.forEach((item) => {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = labelForItem(item);
+    select.append(option);
+  });
+}
+
+async function loadAppointmentOptions() {
+  const selects = [
+    document.querySelector('#appointment-patient'),
+    document.querySelector('#appointment-odontologist'),
+    document.querySelector('#appointment-chair')
+  ];
+  try {
+    const [patients, odontologists, chairs] = await Promise.all([
+      request('/patients'),
+      request('/odontologists'),
+      request('/chairs')
+    ]);
+    const activeChairs = chairs.filter((chair) => Number(chair.activo) === 1);
+    populateSelect(
+      selects[0],
+      'Selecciona un paciente',
+      patients,
+      (patient) => `${patient.dni} — ${patient.nombres} ${patient.apellidos}`
+    );
+    populateSelect(
+      selects[1],
+      'Selecciona un odontólogo',
+      odontologists,
+      (odontologist) => `${odontologist.nombres} ${odontologist.apellidos}`
+    );
+    populateSelect(
+      selects[2],
+      'Selecciona un sillón',
+      activeChairs,
+      (chair) => `${chair.codigo} — ${chair.nombre}`
+    );
+    appointmentForm.querySelector('button[type="submit"]').disabled = !(
+      patients.length && odontologists.length && activeChairs.length
+    );
+  } catch (error) {
+    showMessage(document.querySelector('#appointment-message'), error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -281,6 +344,11 @@ blockManagementToggle.addEventListener('click', () => {
   blockManagementToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadBlockManagement();
 });
+appointmentToggle.addEventListener('click', () => {
+  const isHidden = appointmentPanel.classList.toggle('hidden');
+  appointmentToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadAppointmentOptions();
+});
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
   patientFormToggle.setAttribute('aria-expanded', String(!isHidden));
@@ -320,6 +388,28 @@ patientForm.addEventListener('submit', async (event) => {
     });
     patientForm.reset();
     showMessage(message, 'Paciente registrado correctamente.', false);
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+appointmentForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#appointment-message');
+  const appointment = Object.fromEntries(new FormData(appointmentForm).entries());
+  appointment.paciente_id = Number(appointment.paciente_id);
+  appointment.odontologo_id = Number(appointment.odontologo_id);
+  appointment.consultorio_id = Number(appointment.consultorio_id);
+  showMessage(message, 'Guardando cita...', false);
+
+  try {
+    await request('/appointments', {
+      method: 'POST',
+      body: JSON.stringify(appointment)
+    });
+    appointmentForm.reset();
+    showMessage(message, 'Cita agendada correctamente.', false);
+    await loadAppointments();
   } catch (error) {
     showMessage(message, error.message, true);
   }

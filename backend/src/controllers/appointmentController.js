@@ -1,4 +1,57 @@
 const pool = require('../config/db');
+const normalizeDateTime = require('../utils/dateTime');
+
+function parseId(value) {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === 'string' && /^[1-9][0-9]*$/.test(value)) {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function validateAppointmentInput(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'El cuerpo de la solicitud debe ser un objeto.' };
+  }
+
+  const pacienteId = parseId(body.paciente_id);
+  const odontologoId = parseId(body.odontologo_id);
+  const consultorioId = parseId(body.consultorio_id);
+  if (!pacienteId || !odontologoId || !consultorioId) {
+    return {
+      error: 'Paciente, odontólogo y consultorio/sillón son obligatorios y deben ser válidos.'
+    };
+  }
+
+  const inicio = normalizeDateTime(body.inicio);
+  const fin = normalizeDateTime(body.fin);
+  if (!inicio || !fin) {
+    return { error: 'El inicio y el fin deben ser fechas válidas en formato AAAA-MM-DDTHH:mm.' };
+  }
+  if (fin <= inicio) {
+    return { error: 'La hora de fin debe ser posterior al inicio.' };
+  }
+
+  const motivo = body.motivo == null || body.motivo === '' ? null : body.motivo;
+  if (motivo !== null
+    && (typeof motivo !== 'string' || motivo.trim().length > 255)) {
+    return { error: 'El motivo debe ser texto de hasta 255 caracteres.' };
+  }
+
+  return {
+    value: {
+      pacienteId,
+      odontologoId,
+      consultorioId,
+      inicio,
+      fin,
+      motivo: motivo && motivo.trim() ? motivo.trim() : null
+    }
+  };
+}
 
 async function listAppointments(req, res, next) {
   try {
@@ -27,20 +80,69 @@ async function listAppointments(req, res, next) {
 }
 
 async function createAppointment(req, res, next) {
-  const { paciente_id, odontologo_id, consultorio_id, inicio, fin, motivo } = req.body;
-  if (![paciente_id, odontologo_id, consultorio_id, inicio, fin].every(Boolean)) {
-    return res.status(400).json({
-      error: 'Paciente, odontólogo, consultorio, inicio y fin son obligatorios.'
-    });
-  }
-  if (new Date(fin) <= new Date(inicio)) {
-    return res.status(400).json({ error: 'La hora de fin debe ser posterior al inicio.' });
+  const validation = validateAppointmentInput(req.body);
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error });
   }
 
   let connection;
+  let transactionStarted = false;
   try {
+    const appointment = validation.value;
     connection = await pool.getConnection();
     await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [patients] = await connection.execute(
+      `SELECT id, activo FROM Paciente WHERE id = ? FOR UPDATE`,
+      [appointment.pacienteId]
+    );
+    if (!patients.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'No se encontró el paciente.' });
+    }
+    if (Number(patients[0].activo) !== 1) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({ error: 'El paciente está inactivo.' });
+    }
+
+    const [odontologists] = await connection.execute(
+      `SELECT o.id, o.activo, u.activo AS usuario_activo, r.activo AS rol_activo
+       FROM Odontologo o
+       INNER JOIN Usuario u ON u.id = o.usuario_id
+       INNER JOIN Rol r ON r.id = u.rol_id
+       WHERE o.id = ? AND r.nombre = 'odontologo'
+       FOR UPDATE`,
+      [appointment.odontologoId]
+    );
+    if (!odontologists.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'No se encontró el odontólogo.' });
+    }
+    if ([odontologists[0].activo, odontologists[0].usuario_activo, odontologists[0].rol_activo]
+      .some((active) => Number(active) !== 1)) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({ error: 'El odontólogo está inactivo.' });
+    }
+
+    const [chairs] = await connection.execute(
+      `SELECT id, activo FROM Consultorio_sillon WHERE id = ? FOR UPDATE`,
+      [appointment.consultorioId]
+    );
+    if (!chairs.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'No se encontró el consultorio/sillón.' });
+    }
+    if (Number(chairs[0].activo) !== 1) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({ error: 'El consultorio/sillón está inactivo.' });
+    }
 
     const [conflicts] = await connection.execute(
       `SELECT id FROM Cita
@@ -48,13 +150,37 @@ async function createAppointment(req, res, next) {
          AND inicio < ? AND fin > ?
          AND (odontologo_id = ? OR consultorio_id = ?)
        LIMIT 1 FOR UPDATE`,
-      [fin, inicio, odontologo_id, consultorio_id]
+      [
+        appointment.fin,
+        appointment.inicio,
+        appointment.odontologoId,
+        appointment.consultorioId
+      ]
     );
     if (conflicts.length) {
       await connection.rollback();
+      transactionStarted = false;
       return res.status(409).json({
         error: 'El odontólogo o el consultorio ya tiene una cita en ese horario.'
       });
+    }
+
+    const [blockConflicts] = await connection.execute(
+      `SELECT id FROM Bloqueo_horario
+       WHERE activo = 1 AND inicio < ? AND fin > ?
+         AND (consultorio_id = ? OR odontologo_id = ?)
+       LIMIT 1 FOR UPDATE`,
+      [
+        appointment.fin,
+        appointment.inicio,
+        appointment.consultorioId,
+        appointment.odontologoId
+      ]
+    );
+    if (blockConflicts.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({ error: 'El consultorio o el odontólogo tiene un bloqueo en ese horario.' });
     }
 
     const [result] = await connection.execute(
@@ -62,23 +188,52 @@ async function createAppointment(req, res, next) {
          (paciente_id, odontologo_id, consultorio_id, creado_por, inicio, fin, motivo)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
-        paciente_id,
-        odontologo_id,
-        consultorio_id,
+        appointment.pacienteId,
+        appointment.odontologoId,
+        appointment.consultorioId,
         req.user.sub,
-        inicio,
-        fin,
-        motivo || null
+        appointment.inicio,
+        appointment.fin,
+        appointment.motivo
+      ]
+    );
+    await connection.execute(
+      `INSERT INTO Auditoria_Log (usuario_id, accion, entidad, entidad_id, detalles)
+       VALUES (?, 'CREATE', 'Cita', ?, ?)`,
+      [
+        req.user.sub,
+        result.insertId,
+        JSON.stringify({
+          source: 'appointment-scheduling',
+          paciente_id: appointment.pacienteId,
+          odontologo_id: appointment.odontologoId,
+          consultorio_id: appointment.consultorioId,
+          inicio: appointment.inicio,
+          fin: appointment.fin
+        })
       ]
     );
     await connection.commit();
+    transactionStarted = false;
     return res.status(201).json({ id: result.insertId, message: 'Cita creada.' });
   } catch (error) {
-    if (connection) await connection.rollback();
+    if (transactionStarted && connection) {
+      try {
+        await connection.rollback();
+        transactionStarted = false;
+      } catch (rollbackError) {
+        return next(rollbackError);
+      }
+    }
     return next(error);
   } finally {
     if (connection) connection.release();
   }
 }
 
-module.exports = { listAppointments, createAppointment };
+module.exports = {
+  listAppointments,
+  createAppointment,
+  normalizeDateTime,
+  validateAppointmentInput
+};
