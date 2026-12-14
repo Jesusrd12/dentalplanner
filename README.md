@@ -32,6 +32,8 @@ No se incluye una cuenta inicial: el despliegue debe crear usuarios con un hash 
 - `GET /api/patients` y `POST /api/patients` — lista y registra pacientes; requieren rol `admin` o `asistente`.
 - `GET /api/appointments` — consulta de agenda; permite `admin` y `asistente` para toda la clínica, y `odontologo` únicamente para sus propias citas.
 - `POST /api/appointments` — agenda citas; requiere rol `admin` o `asistente`. Valida entidades activas, intervalo, cruces con citas del mismo odontólogo/sillón y bloqueos de mantenimiento; registra la operación en la bitácora.
+- `GET /api/agenda/day?date=AAAA-MM-DD` — consulta las citas, bloqueos activos, métricas por estado y los intervalos libres de cada sillón activo para un día; requiere rol `admin`, `asistente` u `odontologo`. Los intervalos se calculan sobre el día calendario completo (00:00–24:00), ya que el esquema no define horario comercial.
+- `GET /api/agenda/week?start=AAAA-MM-DD&end=AAAA-MM-DD` — consulta citas y bloqueos activos dentro de un rango exacto de siete días; exige ambas fechas y permite `admin`, `asistente` u `odontologo`. La agenda de odontólogo solo incluye sus propias citas.
 - `GET /api/odontologists` — lista odontólogos activos; requiere rol `admin` o `asistente`.
 - `POST /api/odontologists` — crea una cuenta de odontólogo y su registro profesional en una transacción; requiere rol `admin`. Valida correo y registro COP únicos y guarda la contraseña con bcrypt.
 - `GET /api/chairs` — lista sillones; `admin` ve todos y `asistente` solo los activos.
@@ -51,4 +53,4 @@ El esquema inicializa los roles `admin`, `odontologo`, `asistente` y `paciente`.
 
 Tablero: [DentalPlanner — Sprints 1–5](https://github.com/users/Jesusrd12/projects/1).
 
-Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-06 están en `Hecho`; HU-07 está en `En progreso`; HU-08–HU-14 permanecen en `Product Backlog`.
+Contiene las 14 historias de producto HU-01–HU-14 de los Sprints 1–5, sin tareas de informes académicos. Sus columnas están ordenadas `Product Backlog`, `Sprint Backlog`, `En progreso`, `En revisión` y `Hecho`. HU-01–HU-07 están en `Hecho`; HU-08 está en `En progreso`; HU-09–HU-14 permanecen en `Product Backlog`.

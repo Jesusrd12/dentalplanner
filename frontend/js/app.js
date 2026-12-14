@@ -20,6 +20,8 @@ const blockChairSelect = document.querySelector('#block-chair');
 const appointmentPanel = document.querySelector('#appointment-panel');
 const appointmentToggle = document.querySelector('#appointment-toggle');
 const appointmentForm = document.querySelector('#appointment-form');
+const dayAgendaForm = document.querySelector('#day-agenda-form');
+const weekAgendaForm = document.querySelector('#week-agenda-form');
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 let currentUser = null;
@@ -81,6 +83,169 @@ async function request(path, options) {
 function showMessage(element, text, isError) {
   element.textContent = text;
   element.classList.toggle('error', Boolean(isError));
+}
+
+function dateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function addCalendarDays(value, days) {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return dateInputValue(date);
+}
+
+function getMonday(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return dateInputValue(date);
+}
+
+function formatAgendaDateTime(value) {
+  const date = new Date(String(value).replace(' ', 'T'));
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('es');
+}
+
+function appendRow(body, values) {
+  const row = document.createElement('tr');
+  values.forEach((value) => {
+    const cell = document.createElement('td');
+    cell.textContent = value == null ? '' : String(value);
+    row.append(cell);
+  });
+  body.append(row);
+}
+
+async function loadDayAgenda() {
+  const date = dayAgendaForm.elements.date.value;
+  const message = document.querySelector('#day-agenda-message');
+  const metrics = document.querySelector('#day-agenda-metrics');
+  const appointmentsBody = document.querySelector('#day-appointments-body');
+  const blocksBody = document.querySelector('#day-blocks-body');
+  const availabilityBody = document.querySelector('#chair-availability-body');
+  metrics.replaceChildren();
+  appointmentsBody.replaceChildren();
+  blocksBody.replaceChildren();
+  availabilityBody.replaceChildren();
+  showMessage(message, 'Cargando panel del día...', false);
+
+  try {
+    const data = await request(`/agenda/day?date=${encodeURIComponent(date)}`);
+    const metricLabels = [
+      ['Citas', data.metricas.total],
+      ['Programadas', data.metricas.programadas],
+      ['Confirmadas', data.metricas.confirmadas],
+      ['Completadas', data.metricas.completadas],
+      ['Canceladas', data.metricas.canceladas],
+      ['No asistió', data.metricas.no_asistio]
+    ];
+    metricLabels.forEach(([label, value]) => {
+      const card = document.createElement('div');
+      card.className = 'agenda-metric';
+      const count = document.createElement('strong');
+      count.textContent = String(value);
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      card.append(count, caption);
+      metrics.append(card);
+    });
+
+    data.citas.forEach((appointment) => {
+      appendRow(appointmentsBody, [
+        `${formatAgendaDateTime(appointment.inicio)} – ${formatAgendaDateTime(appointment.fin)}`,
+        appointment.paciente,
+        appointment.odontologo,
+        `${appointment.consultorio_codigo} — ${appointment.consultorio}`,
+        appointment.estado
+      ]);
+    });
+    data.bloqueos.forEach((block) => {
+      appendRow(blocksBody, [
+        `${formatAgendaDateTime(block.inicio)} – ${formatAgendaDateTime(block.fin)}`,
+        `${block.consultorio_codigo} — ${block.consultorio}`,
+        block.motivo
+      ]);
+    });
+    data.disponibilidad_sillones.forEach((chair) => {
+      const intervals = chair.intervalos_libres.map((interval) => {
+        const start = interval.inicio.slice(11, 16);
+        let end = interval.fin.slice(11, 16);
+        if (interval.fin.slice(0, 10) !== date && end === '00:00') end = '24:00';
+        return `${start}–${end}`;
+      });
+      appendRow(availabilityBody, [
+        `${chair.codigo} — ${chair.nombre}`,
+        intervals.length ? intervals.join(', ') : 'Sin intervalos disponibles'
+      ]);
+    });
+
+    const hasItems = data.citas.length || data.bloqueos.length;
+    showMessage(
+      message,
+      hasItems ? '' : 'No hay citas ni bloqueos para la fecha seleccionada.',
+      false
+    );
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+}
+
+async function loadWeekAgenda() {
+  const start = weekAgendaForm.elements.start.value;
+  const end = weekAgendaForm.elements.end.value;
+  const message = document.querySelector('#week-agenda-message');
+  const body = document.querySelector('#week-agenda-body');
+  body.replaceChildren();
+  showMessage(message, 'Cargando agenda semanal...', false);
+
+  try {
+    const data = await request(
+      `/agenda/week?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`
+    );
+    const items = [
+      ...data.citas.map((appointment) => ({
+        inicio: appointment.inicio,
+        fin: appointment.fin,
+        tipo: 'Cita',
+        pacienteMotivo: appointment.paciente,
+        odontologo: appointment.odontologo,
+        consultorio: `${appointment.consultorio_codigo} — ${appointment.consultorio}`,
+        estado: appointment.estado
+      })),
+      ...data.bloqueos.map((block) => ({
+        inicio: block.inicio,
+        fin: block.fin,
+        tipo: 'Bloqueo',
+        pacienteMotivo: block.motivo,
+        odontologo: '—',
+        consultorio: `${block.consultorio_codigo} — ${block.consultorio}`,
+        estado: 'Activo'
+      }))
+    ].sort((left, right) => left.inicio.localeCompare(right.inicio));
+
+    items.forEach((item) => {
+      appendRow(body, [
+        `${formatAgendaDateTime(item.inicio)} – ${formatAgendaDateTime(item.fin)}`,
+        item.tipo,
+        item.pacienteMotivo,
+        item.odontologo,
+        item.consultorio,
+        item.estado
+      ]);
+    });
+    showMessage(
+      message,
+      items.length ? '' : 'No hay citas ni bloqueos en el rango seleccionado.',
+      false
+    );
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
 }
 
 async function loadAppointments() {
@@ -299,10 +464,14 @@ async function loadAppointmentOptions() {
 }
 
 async function loadDashboardData(user) {
-  await loadAppointments();
+  await Promise.all([loadAppointments(), loadDayAgenda(), loadWeekAgenda()]);
   if (user.role === 'admin') {
     await loadClinicManagement();
   }
+}
+
+async function refreshAgenda() {
+  await Promise.all([loadAppointments(), loadDayAgenda(), loadWeekAgenda()]);
 }
 
 function signOut() {
@@ -333,7 +502,20 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
 });
 
 logoutButton.addEventListener('click', signOut);
-document.querySelector('#refresh-button').addEventListener('click', loadAppointments);
+document.querySelector('#refresh-button').addEventListener('click', refreshAgenda);
+dayAgendaForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadDayAgenda();
+});
+weekAgendaForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadWeekAgenda();
+});
+weekAgendaForm.elements.start.addEventListener('change', () => {
+  if (weekAgendaForm.elements.start.value) {
+    weekAgendaForm.elements.end.value = addCalendarDays(weekAgendaForm.elements.start.value, 6);
+  }
+});
 clinicManagementToggle.addEventListener('click', () => {
   const isHidden = clinicManagementPanel.classList.toggle('hidden');
   clinicManagementToggle.setAttribute('aria-expanded', String(!isHidden));
@@ -409,7 +591,7 @@ appointmentForm.addEventListener('submit', async (event) => {
     });
     appointmentForm.reset();
     showMessage(message, 'Cita agendada correctamente.', false);
-    await loadAppointments();
+    await refreshAgenda();
   } catch (error) {
     showMessage(message, error.message, true);
   }
@@ -468,6 +650,7 @@ blockForm.addEventListener('submit', async (event) => {
     blockForm.reset();
     showMessage(message, 'Bloqueo de mantenimiento creado.', false);
     await loadBlockManagement();
+    await refreshAgenda();
   } catch (error) {
     showMessage(message, error.message, true);
   }
@@ -485,6 +668,7 @@ document.querySelector('#blocks-body').addEventListener('click', async (event) =
     });
     showMessage(message, 'Bloqueo desactivado.', false);
     await loadBlockManagement();
+    await refreshAgenda();
   } catch (error) {
     showMessage(message, error.message, true);
   }
@@ -503,6 +687,7 @@ document.querySelector('#chairs-body').addEventListener('click', async (event) =
     });
     showMessage(message, 'Estado del sillón actualizado.', false);
     await loadClinicManagement();
+    await refreshAgenda();
   } catch (error) {
     showMessage(message, error.message, true);
   }
@@ -525,4 +710,8 @@ async function restoreSession() {
 }
 
 localStorage.removeItem(legacyUserKey);
+const today = dateInputValue(new Date());
+dayAgendaForm.elements.date.value = today;
+weekAgendaForm.elements.start.value = getMonday(today);
+weekAgendaForm.elements.end.value = addCalendarDays(weekAgendaForm.elements.start.value, 6);
 restoreSession();

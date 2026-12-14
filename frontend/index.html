@@ -238,6 +238,69 @@
             <tbody id="appointments-body"></tbody>
           </table>
         </div>
+        <section class="management-panel agenda-panel" aria-labelledby="day-agenda-title">
+          <p class="eyebrow">CONSULTA</p>
+          <h2 id="day-agenda-title">Panel del día</h2>
+          <form id="day-agenda-form" class="agenda-filter">
+            <div>
+              <label for="agenda-day">Fecha</label>
+              <input id="agenda-day" name="date" type="date" required>
+            </div>
+            <button class="button button-secondary" type="submit">Consultar día</button>
+          </form>
+          <p id="day-agenda-message" class="message" role="status" aria-live="polite"></p>
+          <div id="day-agenda-metrics" class="agenda-metrics" aria-live="polite"></div>
+          <section class="agenda-list" aria-labelledby="day-appointments-title">
+            <h3 id="day-appointments-title">Citas del día</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Horario</th><th>Paciente</th><th>Odontólogo</th><th>Sillón</th><th>Estado</th></tr></thead>
+                <tbody id="day-appointments-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="agenda-list" aria-labelledby="day-blocks-title">
+            <h3 id="day-blocks-title">Bloqueos del día</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Horario</th><th>Sillón</th><th>Motivo</th></tr></thead>
+                <tbody id="day-blocks-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="agenda-list" aria-labelledby="chair-availability-title">
+            <h3 id="chair-availability-title">Disponibilidad por sillón</h3>
+            <p class="muted agenda-note">Los intervalos libres se calculan para el día calendario completo (00:00–24:00), descontando citas activas y bloqueos.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Sillón</th><th>Intervalos libres</th></tr></thead>
+                <tbody id="chair-availability-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section class="management-panel agenda-panel" aria-labelledby="week-agenda-title">
+          <p class="eyebrow">PLANIFICACIÓN</p>
+          <h2 id="week-agenda-title">Agenda semanal</h2>
+          <form id="week-agenda-form" class="agenda-filter agenda-week-filter">
+            <div>
+              <label for="agenda-week-start">Desde</label>
+              <input id="agenda-week-start" name="start" type="date" required>
+            </div>
+            <div>
+              <label for="agenda-week-end">Hasta</label>
+              <input id="agenda-week-end" name="end" type="date" required>
+            </div>
+            <button class="button button-secondary" type="submit">Consultar semana</button>
+          </form>
+          <p id="week-agenda-message" class="message" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Horario</th><th>Tipo</th><th>Paciente / motivo</th><th>Odontólogo</th><th>Sillón</th><th>Estado</th></tr></thead>
+              <tbody id="week-agenda-body"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
     </main>
     <script src="js/app.js" defer></script>
