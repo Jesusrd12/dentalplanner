@@ -204,6 +204,66 @@ function showMessage(element, text, isError) {
   );
 }
 
+const statusBadgeMap = {
+  activo: ['Activo', 'success'],
+  inactivo: ['Inactivo', 'danger'],
+  aceptado: ['Aceptado', 'success'],
+  rechazado: ['Rechazado', 'danger'],
+  propuesto: ['Propuesto', 'warning'],
+  en_curso: ['En curso', 'info'],
+  finalizado: ['Finalizado', 'success'],
+  vigente: ['Vigente', 'success'],
+  histórica: ['Histórica', 'neutral'],
+  historica: ['Histórica', 'neutral'],
+  programada: ['Programada', 'info'],
+  confirmada: ['Confirmada', 'success'],
+  completada: ['Completada', 'success'],
+  cancelada: ['Cancelada', 'danger'],
+  no_asistio: ['No asistió', 'danger'],
+  'no asistió': ['No asistió', 'danger'],
+  create: ['CREATE', 'info'],
+  update: ['UPDATE', 'neutral'],
+  activate: ['ACTIVATE', 'success'],
+  deactivate: ['DEACTIVATE', 'danger'],
+  login: ['LOGIN', 'neutral'],
+  decision: ['DECISION', 'success'],
+  version_create: ['VERSION', 'info'],
+  status_change: ['STATUS', 'warning']
+};
+
+function createStatusBadge(rawValue) {
+  const text = String(rawValue == null ? '' : rawValue).trim();
+  const key = text.toLowerCase();
+  const match = statusBadgeMap[key];
+  const pill = document.createElement('span');
+  if (match) {
+    pill.className = `status-pill status-pill--${match[1]}`;
+    pill.textContent = match[0];
+    return pill;
+  }
+  if (/^v[0-9]+$/i.test(text)) {
+    pill.className = 'status-pill status-pill--neutral';
+    pill.textContent = text;
+    return pill;
+  }
+  return null;
+}
+
+function appendSmartCell(row, value) {
+  const cell = document.createElement('td');
+  const text = String(value == null ? '' : value);
+  const badge = createStatusBadge(text);
+  if (badge) {
+    cell.append(badge);
+  } else {
+    cell.textContent = text;
+    if (text.length > 36) {
+      cell.classList.add('cell-wrap');
+    }
+  }
+  row.append(cell);
+}
+
 async function loadAppointments() {
   const message = document.querySelector('#dashboard-message');
   const body = document.querySelector('#appointments-body');
@@ -257,7 +317,12 @@ async function loadAppointments() {
         statusCell.append(select);
       } else {
         const match = appointmentStateLabels.find(([value]) => value === appointment.estado);
-        statusCell.textContent = match ? match[1] : appointment.estado;
+        const badge = createStatusBadge(match ? match[1] : appointment.estado);
+        if (badge) {
+          statusCell.append(badge);
+        } else {
+          statusCell.textContent = match ? match[1] : appointment.estado;
+        }
       }
       row.append(statusCell);
       body.append(row);
@@ -304,11 +369,7 @@ async function loadClinicManagement() {
     chairs.forEach((chair) => {
       const row = document.createElement('tr');
       [chair.codigo, chair.nombre, chair.descripcion || '—', chair.activo ? 'Activo' : 'Inactivo']
-        .forEach((value) => {
-          const cell = document.createElement('td');
-          cell.textContent = value;
-          row.append(cell);
-        });
+        .forEach((value) => appendSmartCell(row, value));
       const actionCell = document.createElement('td');
       const button = document.createElement('button');
       button.className = 'button button-quiet';
@@ -328,11 +389,7 @@ async function loadClinicManagement() {
         user.email,
         user.rol,
         Number(user.activo) === 1 ? 'Activo' : 'Inactivo'
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       const actionCell = document.createElement('td');
       if (!currentUser || String(user.id) !== String(currentUser.id)) {
         const button = document.createElement('button');
@@ -355,11 +412,7 @@ async function loadClinicManagement() {
         log.accion,
         log.entidad,
         log.entidad_id != null ? String(log.entidad_id) : '—'
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       auditBody.append(row);
     });
   } catch (error) {
@@ -417,11 +470,7 @@ async function loadBlockManagement() {
         formatBlockDateTime(block.fin),
         block.motivo,
         Number(block.activo) === 1 ? 'Activo' : 'Inactivo'
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       const actionCell = document.createElement('td');
       if (canManageBlocks && Number(block.activo) === 1) {
         const button = document.createElement('button');
@@ -559,11 +608,7 @@ async function loadTreatmentPlans() {
         plan.plan_propuesto,
         plan.estado,
         `v${plan.version}`
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       body.append(row);
     });
     showMessage(listMessage, '', false);
@@ -635,11 +680,7 @@ async function loadProcedures() {
         `#${item.atencion_clinica_id}`,
         item.procedimiento,
         item.observaciones || item.detalle || '—'
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       body.append(row);
     });
     showMessage(listMessage, '', false);
@@ -693,11 +734,7 @@ async function loadConsents() {
         `#${item.plan_tratamiento_id} (v${item.version}) — ${item.diagnostico}`,
         item.estado,
         item.observaciones || '—'
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       body.append(row);
     });
     showMessage(listMessage, '', false);
@@ -732,11 +769,7 @@ async function loadPlanVersions(planId) {
         item.diagnostico,
         item.plan_propuesto,
         item.estado
-      ].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      });
+      ].forEach((value) => appendSmartCell(row, value));
       body.append(row);
     });
     showMessage(message, '', false);
@@ -790,11 +823,7 @@ async function loadPlanFollowup() {
           plan.diagnostico,
           plan.plan_propuesto,
           `v${plan.version}`
-        ].forEach((value) => {
-          const cell = document.createElement('td');
-          cell.textContent = value;
-          row.append(cell);
-        });
+        ].forEach((value) => appendSmartCell(row, value));
         pendingBody.append(row);
       });
       showMessage(pendingMessage, '', false);
@@ -828,9 +857,7 @@ function renderSimpleRows(tbodySelector, rows) {
   rows.forEach((values) => {
     const row = document.createElement('tr');
     values.forEach((value) => {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      row.append(cell);
+      appendSmartCell(row, value);
     });
     body.append(row);
   });
