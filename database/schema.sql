@@ -186,3 +186,128 @@ SET @patient_email_unique_sql = IF(
 PREPARE patient_email_unique_stmt FROM @patient_email_unique_sql;
 EXECUTE patient_email_unique_stmt;
 DEALLOCATE PREPARE patient_email_unique_stmt;
+
+-- ============================================================================
+-- Módulo clínico - Sprint 3 (PB05, PB06, PB08, PB17)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS Historia_clinica (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  paciente_id BIGINT UNSIGNED NOT NULL,
+  numero_historia VARCHAR(40) NULL,
+  antecedentes_generales TEXT NULL,
+  alergias TEXT NULL,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_historia_clinica_paciente (paciente_id),
+  UNIQUE KEY uq_historia_clinica_numero (numero_historia),
+  CONSTRAINT fk_historia_clinica_paciente FOREIGN KEY (paciente_id) REFERENCES Paciente (id),
+  CONSTRAINT fk_historia_clinica_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_historia_clinica_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Atencion_clinica (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  historia_clinica_id BIGINT UNSIGNED NOT NULL,
+  paciente_id BIGINT UNSIGNED NOT NULL,
+  odontologo_id BIGINT UNSIGNED NOT NULL,
+  cita_id BIGINT UNSIGNED NULL,
+  fecha_atencion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  motivo_consulta VARCHAR(255) NULL,
+  anamnesis TEXT NOT NULL,
+  antecedentes TEXT NULL,
+  examen_bucal TEXT NOT NULL,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_atencion_historia_fecha (historia_clinica_id, fecha_atencion),
+  KEY idx_atencion_paciente_fecha (paciente_id, fecha_atencion),
+  KEY idx_atencion_odontologo_fecha (odontologo_id, fecha_atencion),
+  CONSTRAINT fk_atencion_historia FOREIGN KEY (historia_clinica_id) REFERENCES Historia_clinica (id),
+  CONSTRAINT fk_atencion_paciente FOREIGN KEY (paciente_id) REFERENCES Paciente (id),
+  CONSTRAINT fk_atencion_odontologo FOREIGN KEY (odontologo_id) REFERENCES Odontologo (id),
+  CONSTRAINT fk_atencion_cita FOREIGN KEY (cita_id) REFERENCES Cita (id),
+  CONSTRAINT fk_atencion_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_atencion_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Plan_tratamiento (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  atencion_clinica_id BIGINT UNSIGNED NOT NULL,
+  paciente_id BIGINT UNSIGNED NOT NULL,
+  odontologo_id BIGINT UNSIGNED NOT NULL,
+  diagnostico TEXT NOT NULL,
+  plan_propuesto TEXT NOT NULL,
+  estado ENUM('propuesto', 'aceptado', 'rechazado', 'en_curso', 'finalizado')
+    NOT NULL DEFAULT 'propuesto',
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_plan_atencion (atencion_clinica_id),
+  KEY idx_plan_paciente_estado (paciente_id, estado),
+  KEY idx_plan_odontologo (odontologo_id),
+  CONSTRAINT fk_plan_atencion FOREIGN KEY (atencion_clinica_id) REFERENCES Atencion_clinica (id),
+  CONSTRAINT fk_plan_paciente FOREIGN KEY (paciente_id) REFERENCES Paciente (id),
+  CONSTRAINT fk_plan_odontologo FOREIGN KEY (odontologo_id) REFERENCES Odontologo (id),
+  CONSTRAINT fk_plan_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_plan_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Consentimiento_informado (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_tratamiento_id BIGINT UNSIGNED NOT NULL,
+  estado ENUM('propuesto', 'aceptado', 'rechazado')
+    NOT NULL DEFAULT 'propuesto',
+  fecha_decision DATETIME NULL,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_consentimiento_plan (plan_tratamiento_id),
+  KEY idx_consentimiento_estado (estado, fecha_decision),
+  CONSTRAINT fk_consentimiento_plan FOREIGN KEY (plan_tratamiento_id) REFERENCES Plan_tratamiento (id),
+  CONSTRAINT fk_consentimiento_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_consentimiento_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Procedimiento_clinico (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  atencion_clinica_id BIGINT UNSIGNED NOT NULL,
+  plan_tratamiento_id BIGINT UNSIGNED NULL,
+  odontologo_id BIGINT UNSIGNED NOT NULL,
+  fecha_procedimiento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  procedimiento VARCHAR(255) NOT NULL,
+  detalle TEXT NULL,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_procedimiento_atencion (atencion_clinica_id, fecha_procedimiento),
+  KEY idx_procedimiento_plan (plan_tratamiento_id),
+  KEY idx_procedimiento_odontologo (odontologo_id),
+  CONSTRAINT fk_procedimiento_atencion FOREIGN KEY (atencion_clinica_id) REFERENCES Atencion_clinica (id),
+  CONSTRAINT fk_procedimiento_plan FOREIGN KEY (plan_tratamiento_id) REFERENCES Plan_tratamiento (id),
+  CONSTRAINT fk_procedimiento_odontologo FOREIGN KEY (odontologo_id) REFERENCES Odontologo (id),
+  CONSTRAINT fk_procedimiento_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_procedimiento_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
