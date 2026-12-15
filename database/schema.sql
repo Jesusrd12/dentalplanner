@@ -250,6 +250,8 @@ CREATE TABLE IF NOT EXISTS Plan_tratamiento (
   estado ENUM('propuesto', 'aceptado', 'rechazado', 'en_curso', 'finalizado')
     NOT NULL DEFAULT 'propuesto',
   version INT UNSIGNED NOT NULL DEFAULT 1,
+  plan_padre_id BIGINT UNSIGNED NULL,
+  es_actual TINYINT(1) NOT NULL DEFAULT 1,
   observaciones TEXT NULL,
   creado_por BIGINT UNSIGNED NULL,
   actualizado_por BIGINT UNSIGNED NULL,
@@ -260,9 +262,11 @@ CREATE TABLE IF NOT EXISTS Plan_tratamiento (
   KEY idx_plan_atencion (atencion_clinica_id),
   KEY idx_plan_paciente_estado (paciente_id, estado),
   KEY idx_plan_odontologo (odontologo_id),
+  KEY idx_plan_padre_version (plan_padre_id, version),
   CONSTRAINT fk_plan_atencion FOREIGN KEY (atencion_clinica_id) REFERENCES Atencion_clinica (id),
   CONSTRAINT fk_plan_paciente FOREIGN KEY (paciente_id) REFERENCES Paciente (id),
   CONSTRAINT fk_plan_odontologo FOREIGN KEY (odontologo_id) REFERENCES Odontologo (id),
+  CONSTRAINT fk_plan_padre FOREIGN KEY (plan_padre_id) REFERENCES Plan_tratamiento (id),
   CONSTRAINT fk_plan_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
   CONSTRAINT fk_plan_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -311,3 +315,39 @@ CREATE TABLE IF NOT EXISTS Procedimiento_clinico (
   CONSTRAINT fk_procedimiento_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
   CONSTRAINT fk_procedimiento_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- Versionado de planes de tratamiento - Sprint 4 (PB10)
+-- ============================================================================
+
+SET @plan_padre_col_exists = (
+  SELECT COUNT(*)
+  FROM information_schema.columns
+  WHERE table_schema = DATABASE()
+    AND table_name = 'Plan_tratamiento'
+    AND column_name = 'plan_padre_id'
+);
+SET @plan_padre_col_sql = IF(
+  @plan_padre_col_exists = 0,
+  'ALTER TABLE Plan_tratamiento ADD COLUMN plan_padre_id BIGINT UNSIGNED NULL AFTER version, ADD KEY idx_plan_padre_version (plan_padre_id, version), ADD CONSTRAINT fk_plan_padre FOREIGN KEY (plan_padre_id) REFERENCES Plan_tratamiento (id)',
+  'SELECT 1'
+);
+PREPARE plan_padre_col_stmt FROM @plan_padre_col_sql;
+EXECUTE plan_padre_col_stmt;
+DEALLOCATE PREPARE plan_padre_col_stmt;
+
+SET @plan_actual_col_exists = (
+  SELECT COUNT(*)
+  FROM information_schema.columns
+  WHERE table_schema = DATABASE()
+    AND table_name = 'Plan_tratamiento'
+    AND column_name = 'es_actual'
+);
+SET @plan_actual_col_sql = IF(
+  @plan_actual_col_exists = 0,
+  'ALTER TABLE Plan_tratamiento ADD COLUMN es_actual TINYINT(1) NOT NULL DEFAULT 1 AFTER plan_padre_id',
+  'SELECT 1'
+);
+PREPARE plan_actual_col_stmt FROM @plan_actual_col_sql;
+EXECUTE plan_actual_col_stmt;
+DEALLOCATE PREPARE plan_actual_col_stmt;
