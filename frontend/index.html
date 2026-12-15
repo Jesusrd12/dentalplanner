@@ -40,6 +40,8 @@
             <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel">Pendientes y versiones</button>
             <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel">Consentimiento informado</button>
             <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel">Procedimientos</button>
+            <button id="continuity-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="continuity-panel">Continuidad y alta</button>
+            <button id="reports-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="reports-panel">Reportes de control</button>
             <button id="history-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="history-panel">Historial paciente</button>
             <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
@@ -504,6 +506,130 @@
                     <tr><th>Fecha</th><th>Odontólogo</th><th>Procedimiento</th><th>Observaciones</th></tr>
                   </thead>
                   <tbody id="history-procedures-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+        <section id="continuity-panel" class="management-panel hidden" aria-labelledby="continuity-title">
+          <p class="eyebrow">CONTINUIDAD Y CIERRE · PB12</p>
+          <h2 id="continuity-title">Siguiente cita y registro de alta clínica</h2>
+          <div class="management-grid">
+            <section aria-labelledby="followup-title">
+              <h3 id="followup-title">Programar siguiente cita</h3>
+              <form id="followup-appointment-form" class="management-form">
+                <div class="full-span">
+                  <label for="followup-patient">Paciente</label>
+                  <select id="followup-patient" name="paciente_id" required></select>
+                </div>
+                <div class="full-span">
+                  <label for="followup-chair">Consultorio/sillón</label>
+                  <select id="followup-chair" name="consultorio_id" required></select>
+                </div>
+                <div>
+                  <label for="followup-start">Inicio</label>
+                  <input id="followup-start" name="inicio" type="datetime-local" required>
+                </div>
+                <div>
+                  <label for="followup-end">Fin</label>
+                  <input id="followup-end" name="fin" type="datetime-local" required>
+                </div>
+                <div class="full-span">
+                  <label for="followup-reason">Motivo (opcional)</label>
+                  <input id="followup-reason" name="motivo" maxlength="255" placeholder="Cita de continuidad">
+                </div>
+                <button class="button button-primary" type="submit">Programar siguiente cita</button>
+                <p id="followup-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section aria-labelledby="discharge-title">
+              <h3 id="discharge-title">Registrar alta clínica</h3>
+              <form id="discharge-form" class="management-form">
+                <div class="full-span">
+                  <label for="discharge-patient">Paciente</label>
+                  <select id="discharge-patient" name="paciente_id" required></select>
+                </div>
+                <div class="full-span">
+                  <label for="discharge-plan">Plan de tratamiento a finalizar (opcional)</label>
+                  <select id="discharge-plan" name="plan_tratamiento_id">
+                    <option value="">Sin plan asociado</option>
+                  </select>
+                </div>
+                <div class="full-span">
+                  <label for="discharge-reason">Motivo del alta</label>
+                  <input id="discharge-reason" name="motivo_alta" maxlength="255" required>
+                </div>
+                <div class="full-span">
+                  <label for="discharge-notes">Indicaciones / observaciones (opcional)</label>
+                  <textarea id="discharge-notes" name="observaciones" maxlength="5000"></textarea>
+                </div>
+                <button class="button button-primary" type="submit">Registrar alta</button>
+                <p id="discharge-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+          </div>
+          <section class="management-list" aria-labelledby="discharges-list-title">
+            <h3 id="discharges-list-title">Altas clínicas registradas</h3>
+            <p id="discharges-list-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Motivo del alta</th><th>Observaciones</th></tr>
+                </thead>
+                <tbody id="discharges-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section id="reports-panel" class="management-panel hidden" aria-labelledby="reports-title">
+          <p class="eyebrow">GERENCIA Y CONTROL · PB14</p>
+          <h2 id="reports-title">Reportes básicos de control</h2>
+          <form id="reports-filter-form" class="management-form">
+            <div>
+              <label for="report-from">Desde (opcional)</label>
+              <input id="report-from" name="desde" type="date">
+            </div>
+            <div>
+              <label for="report-to">Hasta (opcional)</label>
+              <input id="report-to" name="hasta" type="date">
+            </div>
+            <button class="button button-primary" type="submit">Generar reportes</button>
+            <p id="reports-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <div class="management-grid">
+            <section class="management-list" aria-labelledby="report-attentions-title">
+              <h3 id="report-attentions-title">Atenciones por periodo</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Fecha</th><th>Total</th></tr></thead>
+                  <tbody id="report-attentions-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="report-plans-title">
+              <h3 id="report-plans-title">Planes de tratamiento por estado</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Estado</th><th>Total</th></tr></thead>
+                  <tbody id="report-plans-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="report-treatments-title">
+              <h3 id="report-treatments-title">Tratamientos más frecuentes</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Procedimiento</th><th>Total</th></tr></thead>
+                  <tbody id="report-treatments-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="report-appointments-title">
+              <h3 id="report-appointments-title">Citas por estado</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Estado</th><th>Total</th></tr></thead>
+                  <tbody id="report-appointments-body"></tbody>
                 </table>
               </div>
             </section>
