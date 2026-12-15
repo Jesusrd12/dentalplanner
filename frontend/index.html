@@ -55,6 +55,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="agenda-toggle" class="button button-secondary" type="button" aria-expanded="true" aria-controls="agenda-panel">Agenda</button>
             <button id="clinical-attention-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinical-attention-panel">Anamnesis y examen</button>
             <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
             <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel">Pendientes y versiones</button>
@@ -755,7 +756,7 @@
             </section>
           </div>
         </section>
-        <section class="agenda-card" aria-label="Agenda de citas">
+        <section id="agenda-panel" class="agenda-card" aria-label="Agenda de citas">
           <form id="agenda-filter-form" class="patient-search-form agenda-filter-bar" aria-label="Filtrar agenda por fecha">
             <div>
               <label for="agenda-date-filter">Consultar agenda por fecha (PB11)</label>
