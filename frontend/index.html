@@ -11,7 +11,13 @@
     <link rel="stylesheet" href="css/styles.css">
   </head>
   <body>
-    <div class="ambient-bg" aria-hidden="true"></div>
+    <div class="ambient-bg" aria-hidden="true">
+      <span class="ambient-orb ambient-orb--blue"></span>
+      <span class="ambient-orb ambient-orb--teal"></span>
+      <svg class="ambient-wave" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path fill="currentColor" d="M0,160L60,170.7C120,181,240,203,360,192C480,181,600,139,720,133.3C840,128,960,160,1080,176C1200,192,1320,192,1380,192L1440,192L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path>
+      </svg>
+    </div>
     <main class="shell">
       <header class="topbar">
         <a class="brand" href="./">
@@ -27,7 +33,7 @@
         </a>
         <div class="topbar-actions">
           <span id="user-role-badge" class="role-badge hidden"></span>
-          <button id="logout-button" class="button button-quiet hidden" type="button">Cerrar sesión</button>
+          <button id="logout-button" class="button button-quiet hidden" type="button"><i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>Cerrar sesión</button>
         </div>
       </header>
 
@@ -36,6 +42,11 @@
           <p class="eyebrow">CLÍNICA ODONTOLÓGICA DENTALISS</p>
           <h1>Acceso al sistema</h1>
           <p class="muted">Inicia sesión con tu cuenta autorizada para gestionar admisión, agenda e historias clínicas digitales.</p>
+          <div class="login-highlights" aria-hidden="true">
+            <span class="highlight-chip"><i data-lucide="shield-check" class="nav-icon"></i>Acceso por rol</span>
+            <span class="highlight-chip"><i data-lucide="calendar-check" class="nav-icon"></i>Agenda sin cruces</span>
+            <span class="highlight-chip"><i data-lucide="file-heart" class="nav-icon"></i>Historia clínica</span>
+          </div>
         </div>
         <form id="login-form">
           <label for="email">Correo electrónico</label>
@@ -55,20 +66,20 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
-            <button id="agenda-toggle" class="button button-secondary" type="button" aria-expanded="true" aria-controls="agenda-panel">Agenda</button>
-            <button id="clinical-attention-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinical-attention-panel">Anamnesis y examen</button>
-            <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
-            <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel">Pendientes y versiones</button>
-            <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel">Consentimiento informado</button>
-            <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel">Procedimientos</button>
-            <button id="continuity-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="continuity-panel">Continuidad y alta</button>
-            <button id="reports-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="reports-panel">Reportes de control</button>
-            <button id="history-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="history-panel">Historial paciente</button>
-            <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
-            <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
-            <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
-            <button id="register-patient-toggle" class="button button-secondary" type="button" aria-expanded="false" aria-controls="patient-registration-panel">Registrar paciente</button>
-            <button id="refresh-button" class="button button-secondary" type="button">Actualizar</button>
+            <button id="agenda-toggle" class="button button-secondary" type="button" aria-expanded="true" aria-controls="agenda-panel"><i data-lucide="calendar-days" class="nav-icon" aria-hidden="true"></i>Agenda</button>
+            <button id="clinical-attention-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinical-attention-panel"><i data-lucide="clipboard-list" class="nav-icon" aria-hidden="true"></i>Anamnesis y examen</button>
+            <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel"><i data-lucide="file-text" class="nav-icon" aria-hidden="true"></i>Diagnóstico y plan</button>
+            <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel"><i data-lucide="git-branch" class="nav-icon" aria-hidden="true"></i>Pendientes y versiones</button>
+            <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel"><i data-lucide="file-check-2" class="nav-icon" aria-hidden="true"></i>Consentimiento informado</button>
+            <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel"><i data-lucide="stethoscope" class="nav-icon" aria-hidden="true"></i>Procedimientos</button>
+            <button id="continuity-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="continuity-panel"><i data-lucide="calendar-check" class="nav-icon" aria-hidden="true"></i>Continuidad y alta</button>
+            <button id="reports-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="reports-panel"><i data-lucide="bar-chart-3" class="nav-icon" aria-hidden="true"></i>Reportes de control</button>
+            <button id="history-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="history-panel"><i data-lucide="folder-heart" class="nav-icon" aria-hidden="true"></i>Historial paciente</button>
+            <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel"><i data-lucide="calendar-plus" class="nav-icon" aria-hidden="true"></i>Agendar cita</button>
+            <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel"><i data-lucide="shield-alert" class="nav-icon" aria-hidden="true"></i>Bloqueos de sillón</button>
+            <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel"><i data-lucide="building-2" class="nav-icon" aria-hidden="true"></i>Administrar clínica</button>
+            <button id="register-patient-toggle" class="button button-secondary" type="button" aria-expanded="false" aria-controls="patient-registration-panel"><i data-lucide="user-plus" class="nav-icon" aria-hidden="true"></i>Registrar paciente</button>
+            <button id="refresh-button" class="button button-secondary" type="button"><i data-lucide="refresh-cw" class="nav-icon" aria-hidden="true"></i>Actualizar</button>
           </div>
         </div>
         <p id="dashboard-message" class="message" role="status"></p>
@@ -775,6 +786,7 @@
         </section>
       </section>
     </main>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <script src="js/app.js" defer></script>
   </body>
 </html>
