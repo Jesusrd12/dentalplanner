@@ -37,6 +37,7 @@
           </div>
           <div class="heading-actions">
             <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
+            <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel">Consentimiento informado</button>
             <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel">Procedimientos</button>
             <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
@@ -316,6 +317,46 @@
                   <tr><th>Fecha</th><th>Paciente</th><th>Atención</th><th>Procedimiento</th><th>Observaciones</th></tr>
                 </thead>
                 <tbody id="procedures-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section id="consent-panel" class="management-panel hidden" aria-labelledby="consent-title">
+          <p class="eyebrow">PLAN DE TRATAMIENTO · PB08</p>
+          <h2 id="consent-title">Consentimiento informado</h2>
+          <form id="consent-form" class="management-form">
+            <div class="full-span">
+              <label for="consent-plan">Plan de tratamiento</label>
+              <select id="consent-plan" name="plan_tratamiento_id" required></select>
+            </div>
+            <div>
+              <label for="consent-state">Estado del consentimiento</label>
+              <select id="consent-state" name="estado" required>
+                <option value="propuesto">Propuesto</option>
+                <option value="aceptado">Aceptado</option>
+                <option value="rechazado">Rechazado</option>
+              </select>
+            </div>
+            <div>
+              <label for="consent-date">Fecha de decisión (opcional)</label>
+              <input id="consent-date" name="fecha_decision" type="datetime-local">
+            </div>
+            <div class="full-span">
+              <label for="consent-notes">Observaciones (opcional)</label>
+              <textarea id="consent-notes" name="observaciones" maxlength="5000"></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Guardar consentimiento</button>
+            <p id="consent-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <section class="management-list" aria-labelledby="consent-list-title">
+            <h3 id="consent-list-title">Consentimientos registrados</h3>
+            <p id="consent-list-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Plan</th><th>Estado</th><th>Observaciones</th></tr>
+                </thead>
+                <tbody id="consents-body"></tbody>
               </table>
             </div>
           </section>
