@@ -15,6 +15,8 @@ const consentRoutes = require('./src/routes/consentRoutes');
 const historyRoutes = require('./src/routes/historyRoutes');
 const continuityRoutes = require('./src/routes/continuityRoutes');
 const reportRoutes = require('./src/routes/reportRoutes');
+const clinicalAttentionRoutes = require('./src/routes/clinicalAttentionRoutes');
+const userRoutes = require('./src/routes/userRoutes');
 
 const requiredEnvironment = ['JWT_SECRET', 'DB_HOST', 'DB_USER', 'DB_NAME'];
 const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
@@ -56,6 +58,10 @@ app.use('/api/continuity', continuityRoutes);
 app.use('/api/continuidad', continuityRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/reportes', reportRoutes);
+app.use('/api/clinical-attentions', clinicalAttentionRoutes);
+app.use('/api/atenciones-clinicas', clinicalAttentionRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/usuarios', userRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 app.use((error, req, res, next) => {
