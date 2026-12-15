@@ -45,6 +45,8 @@ const historyToggle = document.querySelector('#history-toggle');
 const historyForm = document.querySelector('#history-form');
 const historyPatientSelect = document.querySelector('#history-patient');
 const historyClinicalSection = document.querySelector('#history-clinical-section');
+const agendaDateFilter = document.querySelector('#agenda-date-filter');
+const agendaClearFilter = document.querySelector('#agenda-clear-filter');
 let cachedClinicalAttentions = [];
 let cachedProcedureAttentions = [];
 let cachedProcedurePlans = [];
@@ -131,18 +133,28 @@ function showMessage(element, text, isError) {
 async function loadAppointments() {
   const message = document.querySelector('#dashboard-message');
   const body = document.querySelector('#appointments-body');
+  const selectedDate = agendaDateFilter ? agendaDateFilter.value.trim() : '';
   body.replaceChildren();
   showMessage(message, 'Cargando agenda...', false);
 
   try {
-    const appointments = await request('/appointments');
-    const upcoming = appointments.filter((appointment) => new Date(appointment.inicio) >= new Date());
-    if (!upcoming.length) {
-      showMessage(message, 'No hay citas próximas registradas.', false);
+    const query = selectedDate ? `?fecha=${encodeURIComponent(selectedDate)}` : '';
+    const appointments = await request(`/appointments${query}`);
+    const visibleAppointments = selectedDate
+      ? appointments
+      : appointments.filter((appointment) => new Date(appointment.inicio) >= new Date());
+    if (!visibleAppointments.length) {
+      showMessage(
+        message,
+        selectedDate
+          ? `No hay citas registradas para la fecha ${selectedDate}.`
+          : 'No hay citas próximas registradas.',
+        false
+      );
       return;
     }
 
-    upcoming.forEach((appointment) => {
+    visibleAppointments.forEach((appointment) => {
       const row = document.createElement('tr');
       [
         new Date(appointment.inicio).toLocaleString('es'),
@@ -798,6 +810,11 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
 
 logoutButton.addEventListener('click', signOut);
 document.querySelector('#refresh-button').addEventListener('click', loadAppointments);
+agendaDateFilter.addEventListener('change', loadAppointments);
+agendaClearFilter.addEventListener('click', () => {
+  agendaDateFilter.value = '';
+  loadAppointments();
+});
 clinicManagementToggle.addEventListener('click', () => {
   const isHidden = clinicManagementPanel.classList.toggle('hidden');
   clinicManagementToggle.setAttribute('aria-expanded', String(!isHidden));

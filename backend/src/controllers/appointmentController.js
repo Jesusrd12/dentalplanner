@@ -55,10 +55,25 @@ function validateAppointmentInput(body) {
 
 async function listAppointments(req, res, next) {
   try {
-    const odontologistFilter = req.user.role === 'odontologo'
-      ? ' AND o.usuario_id = ?'
-      : '';
-    const params = req.user.role === 'odontologo' ? [req.user.sub] : [];
+    const filters = [];
+    const params = [];
+
+    if (req.user.role === 'odontologo') {
+      filters.push(' AND o.usuario_id = ?');
+      params.push(req.user.sub);
+    }
+
+    if (req.query && req.query.fecha !== undefined && req.query.fecha !== '') {
+      const fecha = String(req.query.fecha).trim();
+      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(fecha)
+        || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))
+        || new Date(`${fecha}T00:00:00Z`).toISOString().slice(0, 10) !== fecha) {
+        return res.status(400).json({ error: 'La fecha de filtro debe tener formato válido AAAA-MM-DD.' });
+      }
+      filters.push(' AND DATE(c.inicio) = ?');
+      params.push(fecha);
+    }
+
     const [appointments] = await pool.execute(
       `SELECT c.id, c.inicio, c.fin, c.estado, c.motivo,
               p.id AS paciente_id, CONCAT(p.nombres, ' ', p.apellidos) AS paciente,
@@ -69,7 +84,7 @@ async function listAppointments(req, res, next) {
        INNER JOIN Odontologo o ON o.id = c.odontologo_id
        INNER JOIN Usuario u ON u.id = o.usuario_id
        INNER JOIN Consultorio_sillon s ON s.id = c.consultorio_id
-       WHERE c.activo = 1${odontologistFilter}
+       WHERE c.activo = 1${filters.join('')}
        ORDER BY c.inicio`,
       params
     );
