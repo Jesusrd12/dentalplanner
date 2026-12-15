@@ -30,6 +30,10 @@ const procedureToggle = document.querySelector('#procedure-toggle');
 const procedureForm = document.querySelector('#procedure-form');
 const procedureAttentionSelect = document.querySelector('#procedure-attention');
 const procedurePlanSelect = document.querySelector('#procedure-plan');
+const consentPanel = document.querySelector('#consent-panel');
+const consentToggle = document.querySelector('#consent-toggle');
+const consentForm = document.querySelector('#consent-form');
+const consentPlanSelect = document.querySelector('#consent-plan');
 let cachedClinicalAttentions = [];
 let cachedProcedureAttentions = [];
 let cachedProcedurePlans = [];
@@ -75,6 +79,9 @@ function openDashboardForUser(user) {
   procedureToggle.classList.toggle('hidden', !canManageTreatmentPlans);
   procedurePanel.classList.add('hidden');
   procedureToggle.setAttribute('aria-expanded', 'false');
+  consentToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  consentPanel.classList.add('hidden');
+  consentToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -470,6 +477,64 @@ async function loadProcedures() {
   }
 }
 
+async function loadConsents() {
+  const listMessage = document.querySelector('#consent-list-message');
+  const body = document.querySelector('#consents-body');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando consentimientos...', false);
+
+  try {
+    const [options, consents] = await Promise.all([
+      request('/consents/options'),
+      request('/consents')
+    ]);
+
+    const plans = options.plans || [];
+    const selectedPlan = consentPlanSelect.value;
+    populateSelect(
+      consentPlanSelect,
+      'Selecciona un plan de tratamiento',
+      plans,
+      (plan) => {
+        const summary = String(plan.diagnostico || '').slice(0, 50);
+        return `#${plan.id} — ${plan.paciente_dni} ${plan.paciente} (v${plan.version}, ${plan.estado}): ${summary}`;
+      }
+    );
+    if (selectedPlan
+      && Array.from(consentPlanSelect.options).some((opt) => opt.value === selectedPlan)) {
+      consentPlanSelect.value = selectedPlan;
+    }
+    consentForm.querySelector('button[type="submit"]').disabled = !plans.length;
+
+    if (!consents.length) {
+      showMessage(listMessage, 'No hay consentimientos registrados.', false);
+      return;
+    }
+
+    consents.forEach((item) => {
+      const row = document.createElement('tr');
+      const displayDate = item.fecha_decision
+        ? formatBlockDateTime(item.fecha_decision)
+        : formatBlockDateTime(item.creado_en);
+      [
+        displayDate,
+        `${item.paciente_dni} — ${item.paciente}`,
+        `#${item.plan_tratamiento_id} (v${item.version}) — ${item.diagnostico}`,
+        item.estado,
+        item.observaciones || '—'
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -536,6 +601,11 @@ procedureToggle.addEventListener('click', () => {
 });
 procedureAttentionSelect.addEventListener('change', () => {
   populateProcedurePlans(procedureAttentionSelect.value);
+});
+consentToggle.addEventListener('click', () => {
+  const isHidden = consentPanel.classList.toggle('hidden');
+  consentToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadConsents();
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -654,6 +724,32 @@ procedureForm.addEventListener('submit', async (event) => {
     procedureForm.reset();
     showMessage(message, 'Procedimiento clínico y observaciones registrados.', false);
     await loadProcedures();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+consentForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#consent-message');
+  const formData = new FormData(consentForm);
+  const payload = {
+    plan_tratamiento_id: Number(formData.get('plan_tratamiento_id')),
+    estado: String(formData.get('estado') || '').trim(),
+    observaciones: String(formData.get('observaciones') || '').trim()
+  };
+  const fechaDecision = String(formData.get('fecha_decision') || '').trim();
+  if (fechaDecision) payload.fecha_decision = fechaDecision;
+
+  showMessage(message, 'Guardando consentimiento informado...', false);
+  try {
+    await request('/consents', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    consentForm.reset();
+    showMessage(message, 'Consentimiento informado registrado.', false);
+    await loadConsents();
   } catch (error) {
     showMessage(message, error.message, true);
   }
