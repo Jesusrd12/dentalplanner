@@ -69,15 +69,61 @@ body {
   background-attachment: fixed;
 }
 
-/* Sutil trama clínica de puntos sin restar contraste */
+/* Sutil trama clínica + orbes ambientales y onda decorativa */
 .ambient-bg {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(rgba(27, 54, 93, 0.06) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(27, 54, 93, 0.055) 1px, transparent 1px);
   background-size: 26px 26px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.15) 75%, transparent 100%);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.45;
+  animation: ambientDrift 18s ease-in-out infinite alternate;
+}
+
+.ambient-orb--blue {
+  width: 520px;
+  height: 520px;
+  top: -170px;
+  left: -130px;
+  background: radial-gradient(circle, rgba(2, 132, 199, 0.28) 0%, rgba(2, 132, 199, 0) 70%);
+}
+
+.ambient-orb--teal {
+  width: 460px;
+  height: 460px;
+  top: 40px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.24) 0%, rgba(13, 148, 136, 0) 70%);
+  animation-delay: -6s;
+}
+
+.ambient-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 220px;
+  color: rgba(27, 54, 93, 0.045);
+}
+
+.nav-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  stroke-width: 2;
+}
+
+.nav-icon:empty {
+  display: none;
 }
 
 button,
@@ -251,6 +297,26 @@ h1 {
   margin-bottom: 6px;
 }
 
+.login-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.highlight-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  background: var(--accent-50);
+  border: 1px solid rgba(2, 132, 199, 0.18);
+}
+
 /* Formularios y controles */
 form {
   display: grid;
@@ -367,9 +433,9 @@ textarea {
 
 .button-secondary[aria-expanded="true"] {
   color: #ffffff;
-  background: var(--navy-800);
+  background: linear-gradient(135deg, var(--navy-800) 0%, var(--accent-600) 100%);
   border-color: var(--navy-800);
-  box-shadow: 0 4px 12px rgba(27, 54, 93, 0.22);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25);
 }
 
 .button-quiet {
@@ -757,6 +823,15 @@ td select {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes ambientDrift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18px, 12px, 0) scale(1.06);
   }
 }
 
