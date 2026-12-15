@@ -4,6 +4,7 @@ const legacyUserKey = 'dentalplanner_user';
 const loginView = document.querySelector('#login-view');
 const dashboardView = document.querySelector('#dashboard-view');
 const logoutButton = document.querySelector('#logout-button');
+const userRoleBadge = document.querySelector('#user-role-badge');
 const patientForm = document.querySelector('#patient-registration-form');
 const patientPanel = document.querySelector('#patient-registration-panel');
 const patientFormToggle = document.querySelector('#register-patient-toggle');
@@ -82,6 +83,13 @@ function setAuthenticated(isAuthenticated) {
   loginView.classList.toggle('hidden', isAuthenticated);
   dashboardView.classList.toggle('hidden', !isAuthenticated);
   logoutButton.classList.toggle('hidden', !isAuthenticated);
+  if (userRoleBadge) {
+    userRoleBadge.classList.toggle('hidden', !isAuthenticated);
+    if (!isAuthenticated) {
+      userRoleBadge.textContent = '';
+      delete userRoleBadge.dataset.role;
+    }
+  }
 }
 
 function openDashboardForUser(user) {
@@ -136,6 +144,15 @@ function openDashboardForUser(user) {
   reportsPanel.classList.add('hidden');
   reportsToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
+  if (userRoleBadge) {
+    const roleNames = {
+      admin: 'Administrador',
+      asistente: 'Admisión',
+      odontologo: 'Odontólogo'
+    };
+    userRoleBadge.textContent = roleNames[user.role] || user.role;
+    userRoleBadge.dataset.role = user.role;
+  }
   setAuthenticated(true);
   return true;
 }
@@ -159,8 +176,14 @@ async function request(path, options) {
 }
 
 function showMessage(element, text, isError) {
-  element.textContent = text;
-  element.classList.toggle('error', Boolean(isError));
+  const cleanText = text ? String(text).trim() : '';
+  element.textContent = cleanText;
+  element.classList.toggle('error', Boolean(isError) && Boolean(cleanText));
+  element.classList.toggle('is-visible', Boolean(cleanText));
+  element.classList.toggle(
+    'is-success',
+    Boolean(cleanText) && !isError && !cleanText.endsWith('...')
+  );
 }
 
 async function loadAppointments() {
