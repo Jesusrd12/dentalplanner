@@ -86,17 +86,9 @@ PREPARE odontologist_cop_unique_stmt FROM @odontologist_cop_unique_sql;
 EXECUTE odontologist_cop_unique_stmt;
 DEALLOCATE PREPARE odontologist_cop_unique_stmt;
 
-CREATE TABLE IF NOT EXISTS Plantilla_recordatoria (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  nombre VARCHAR(100) NOT NULL,
-  canal ENUM('email', 'sms', 'whatsapp') NOT NULL,
-  contenido TEXT NOT NULL,
-  minutos_antes INT UNSIGNED NOT NULL DEFAULT 1440,
-  activo TINYINT(1) NOT NULL DEFAULT 1,
-  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_plantilla_activo_canal (activo, canal)
-) ENGINE=InnoDB;
+-- Nota de alcance (Sección 11 del Plan de Proyecto):
+-- Las notificaciones automáticas por SMS/WhatsApp están fuera de alcance,
+-- por lo que no se incluye tabla de plantillas de recordatorio.
 
 CREATE TABLE IF NOT EXISTS Cita (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

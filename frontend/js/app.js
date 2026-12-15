@@ -58,6 +58,11 @@ const dischargePlanSelect = document.querySelector('#discharge-plan');
 const reportsPanel = document.querySelector('#reports-panel');
 const reportsToggle = document.querySelector('#reports-toggle');
 const reportsFilterForm = document.querySelector('#reports-filter-form');
+const clinicalAttentionPanel = document.querySelector('#clinical-attention-panel');
+const clinicalAttentionToggle = document.querySelector('#clinical-attention-toggle');
+const clinicalAttentionForm = document.querySelector('#clinical-attention-form');
+const attentionPatientSelect = document.querySelector('#attention-patient');
+const userForm = document.querySelector('#user-form');
 let cachedContinuityPlans = [];
 const appointmentStateLabels = [
   ['programada', 'Programada'],
@@ -105,6 +110,9 @@ function openDashboardForUser(user) {
   appointmentPanel.classList.add('hidden');
   appointmentToggle.setAttribute('aria-expanded', 'false');
   const canManageTreatmentPlans = user.role === 'odontologo';
+  clinicalAttentionToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  clinicalAttentionPanel.classList.add('hidden');
+  clinicalAttentionToggle.setAttribute('aria-expanded', 'false');
   treatmentPlanToggle.classList.toggle('hidden', !canManageTreatmentPlans);
   treatmentPlanPanel.classList.add('hidden');
   treatmentPlanToggle.setAttribute('aria-expanded', 'false');
@@ -222,13 +230,19 @@ async function loadAppointments() {
 async function loadClinicManagement() {
   const odontologistsBody = document.querySelector('#odontologists-body');
   const chairsBody = document.querySelector('#chairs-body');
+  const usersBody = document.querySelector('#users-body');
+  const auditBody = document.querySelector('#audit-logs-body');
   odontologistsBody.replaceChildren();
   chairsBody.replaceChildren();
+  usersBody.replaceChildren();
+  auditBody.replaceChildren();
 
   try {
-    const [odontologists, chairs] = await Promise.all([
+    const [odontologists, chairs, users, auditLogs] = await Promise.all([
       request('/odontologists'),
-      request('/chairs')
+      request('/chairs'),
+      request('/users'),
+      request('/users/audit')
     ]);
 
     odontologists.forEach((odontologist) => {
@@ -264,6 +278,48 @@ async function loadClinicManagement() {
       actionCell.append(button);
       row.append(actionCell);
       chairsBody.append(row);
+    });
+
+    users.forEach((user) => {
+      const row = document.createElement('tr');
+      [
+        `${user.nombres} ${user.apellidos}`,
+        user.email,
+        user.rol,
+        Number(user.activo) === 1 ? 'Activo' : 'Inactivo'
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      const actionCell = document.createElement('td');
+      if (!currentUser || String(user.id) !== String(currentUser.id)) {
+        const button = document.createElement('button');
+        button.className = 'button button-quiet';
+        button.type = 'button';
+        button.textContent = Number(user.activo) === 1 ? 'Desactivar' : 'Activar';
+        button.dataset.userId = user.id;
+        button.dataset.nextActive = String(Number(user.activo) !== 1);
+        actionCell.append(button);
+      }
+      row.append(actionCell);
+      usersBody.append(row);
+    });
+
+    auditLogs.forEach((log) => {
+      const row = document.createElement('tr');
+      [
+        formatBlockDateTime(log.creado_en),
+        log.usuario || log.usuario_email || 'Sistema',
+        log.accion,
+        log.entidad,
+        log.entidad_id != null ? String(log.entidad_id) : '—'
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      auditBody.append(row);
     });
   } catch (error) {
     showMessage(document.querySelector('#dashboard-message'), error.message, true);
@@ -926,6 +982,54 @@ async function loadControlReports() {
   }
 }
 
+async function loadClinicalAttentions() {
+  const listMessage = document.querySelector('#clinical-attention-list-message');
+  const body = document.querySelector('#clinical-attentions-body');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando evaluaciones clínicas...', false);
+
+  try {
+    const [options, attentions] = await Promise.all([
+      request('/clinical-attentions/options'),
+      request('/clinical-attentions')
+    ]);
+
+    const patients = options.patients || [];
+    const selectedPatient = attentionPatientSelect.value;
+    populateSelect(
+      attentionPatientSelect,
+      'Selecciona un paciente',
+      patients,
+      (p) => `${p.dni} — ${p.nombres} ${p.apellidos}${p.numero_historia ? ` (${p.numero_historia})` : ''}`
+    );
+    if (selectedPatient
+      && Array.from(attentionPatientSelect.options).some((opt) => opt.value === selectedPatient)) {
+      attentionPatientSelect.value = selectedPatient;
+    }
+    clinicalAttentionForm.querySelector('button[type="submit"]').disabled = !patients.length;
+
+    if (!attentions.length) {
+      showMessage(listMessage, 'No hay evaluaciones clínicas registradas.', false);
+      return;
+    }
+
+    renderSimpleRows(
+      '#clinical-attentions-body',
+      attentions.map((item) => [
+        formatBlockDateTime(item.fecha_atencion),
+        `${item.paciente_dni} — ${item.paciente}`,
+        item.numero_historia || '—',
+        item.anamnesis,
+        item.examen_bucal,
+        item.alergias || '—'
+      ])
+    );
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -986,6 +1090,11 @@ treatmentPlanToggle.addEventListener('click', () => {
   const isHidden = treatmentPlanPanel.classList.toggle('hidden');
   treatmentPlanToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadTreatmentPlans();
+});
+clinicalAttentionToggle.addEventListener('click', () => {
+  const isHidden = clinicalAttentionPanel.classList.toggle('hidden');
+  clinicalAttentionToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadClinicalAttentions();
 });
 treatmentPlanPatientSelect.addEventListener('change', () => {
   populateTreatmentPlanAttentions(treatmentPlanPatientSelect.value);
@@ -1305,6 +1414,70 @@ dischargeForm.addEventListener('submit', async (event) => {
 reportsFilterForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   await loadControlReports();
+});
+
+clinicalAttentionForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#clinical-attention-message');
+  const formData = new FormData(clinicalAttentionForm);
+  showMessage(message, 'Guardando evaluación clínica...', false);
+
+  try {
+    await request('/clinical-attentions', {
+      method: 'POST',
+      body: JSON.stringify({
+        paciente_id: Number(formData.get('paciente_id')),
+        motivo_consulta: String(formData.get('motivo_consulta') || '').trim(),
+        anamnesis: String(formData.get('anamnesis') || '').trim(),
+        antecedentes: String(formData.get('antecedentes') || '').trim(),
+        alergias: String(formData.get('alergias') || '').trim(),
+        examen_bucal: String(formData.get('examen_bucal') || '').trim(),
+        observaciones: String(formData.get('observaciones') || '').trim()
+      })
+    });
+    clinicalAttentionForm.reset();
+    showMessage(message, 'Anamnesis y examen bucal registrados correctamente.', false);
+    await loadClinicalAttentions();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+userForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#user-message');
+  const userPayload = Object.fromEntries(new FormData(userForm).entries());
+  showMessage(message, 'Creando usuario...', false);
+
+  try {
+    await request('/users', {
+      method: 'POST',
+      body: JSON.stringify(userPayload)
+    });
+    userForm.reset();
+    showMessage(message, 'Usuario creado correctamente.', false);
+    await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+document.querySelector('#users-body').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-user-id]');
+  if (!button) return;
+
+  const message = document.querySelector('#user-message');
+  showMessage(message, 'Actualizando estado de usuario...', false);
+  try {
+    await request(`/users/${encodeURIComponent(button.dataset.userId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ activo: button.dataset.nextActive === 'true' })
+    });
+    showMessage(message, 'Estado de usuario actualizado.', false);
+    await loadClinicManagement();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
 });
 
 odontologistForm.addEventListener('submit', async (event) => {

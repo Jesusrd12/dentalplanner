@@ -36,6 +36,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="clinical-attention-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinical-attention-panel">Anamnesis y examen</button>
             <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
             <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel">Pendientes y versiones</button>
             <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel">Consentimiento informado</button>
@@ -171,6 +172,58 @@
               </table>
             </div>
           </section>
+          <section class="management-list" aria-labelledby="user-form-title">
+            <h3 id="user-form-title">Crear cuenta de usuario (PB01)</h3>
+            <form id="user-form" class="management-form">
+              <div>
+                <label for="user-names">Nombres</label>
+                <input id="user-names" name="nombres" maxlength="100" required>
+              </div>
+              <div>
+                <label for="user-surnames">Apellidos</label>
+                <input id="user-surnames" name="apellidos" maxlength="100" required>
+              </div>
+              <div>
+                <label for="user-email">Correo electrónico</label>
+                <input id="user-email" name="email" type="email" maxlength="190" required>
+              </div>
+              <div>
+                <label for="user-password">Contraseña inicial</label>
+                <input id="user-password" name="password" type="password" minlength="8" maxlength="72" required>
+              </div>
+              <div>
+                <label for="user-role">Rol</label>
+                <select id="user-role" name="rol" required>
+                  <option value="asistente">Asistente (Admisión)</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div>
+                <label for="user-phone">Teléfono (opcional)</label>
+                <input id="user-phone" name="telefono" type="tel" maxlength="30">
+              </div>
+              <button class="button button-primary" type="submit">Guardar usuario</button>
+              <p id="user-message" class="message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="management-list" aria-labelledby="user-list-title">
+            <h3 id="user-list-title">Usuarios del sistema (PB01 / PB15)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="users-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="management-list" aria-labelledby="audit-list-title">
+            <h3 id="audit-list-title">Bitácora de auditoría reciente (PB15)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>ID</th></tr></thead>
+                <tbody id="audit-logs-body"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
         <section id="block-management-panel" class="management-panel hidden" aria-labelledby="block-management-title">
           <p class="eyebrow">MANTENIMIENTO</p>
@@ -236,6 +289,54 @@
             <button class="button button-primary" type="submit">Guardar cita</button>
             <p id="appointment-message" class="message" role="status" aria-live="polite"></p>
           </form>
+        </section>
+        <section id="clinical-attention-panel" class="management-panel hidden" aria-labelledby="clinical-attention-title">
+          <p class="eyebrow">HISTORIA CLÍNICA · PB04</p>
+          <h2 id="clinical-attention-title">Anamnesis y examen bucal</h2>
+          <form id="clinical-attention-form" class="management-form">
+            <div>
+              <label for="attention-patient">Paciente</label>
+              <select id="attention-patient" name="paciente_id" required></select>
+            </div>
+            <div>
+              <label for="attention-reason">Motivo de consulta (opcional)</label>
+              <input id="attention-reason" name="motivo_consulta" maxlength="255">
+            </div>
+            <div class="full-span">
+              <label for="attention-anamnesis">Anamnesis</label>
+              <textarea id="attention-anamnesis" name="anamnesis" maxlength="5000" required></textarea>
+            </div>
+            <div>
+              <label for="attention-history">Antecedentes (opcional)</label>
+              <textarea id="attention-history" name="antecedentes" maxlength="5000"></textarea>
+            </div>
+            <div>
+              <label for="attention-allergies">Alergias (opcional)</label>
+              <textarea id="attention-allergies" name="alergias" maxlength="5000"></textarea>
+            </div>
+            <div class="full-span">
+              <label for="attention-oral-exam">Examen bucal</label>
+              <textarea id="attention-oral-exam" name="examen_bucal" maxlength="5000" required></textarea>
+            </div>
+            <div class="full-span">
+              <label for="attention-notes">Observaciones (opcional)</label>
+              <textarea id="attention-notes" name="observaciones" maxlength="5000"></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Guardar evaluación clínica</button>
+            <p id="clinical-attention-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <section class="management-list" aria-labelledby="clinical-attention-list-title">
+            <h3 id="clinical-attention-list-title">Evaluaciones registradas</h3>
+            <p id="clinical-attention-list-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Historia</th><th>Anamnesis</th><th>Examen bucal</th><th>Alergias</th></tr>
+                </thead>
+                <tbody id="clinical-attentions-body"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
         <section id="treatment-plan-panel" class="management-panel hidden" aria-labelledby="treatment-plan-title">
           <p class="eyebrow">HISTORIA CLÍNICA · PB05</p>
