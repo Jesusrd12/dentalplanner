@@ -9,6 +9,7 @@ const appointmentRoutes = require('./src/routes/appointmentRoutes');
 const odontologistRoutes = require('./src/routes/odontologistRoutes');
 const chairRoutes = require('./src/routes/chairRoutes');
 const blockRoutes = require('./src/routes/blockRoutes');
+const treatmentPlanRoutes = require('./src/routes/treatmentPlanRoutes');
 
 const requiredEnvironment = ['JWT_SECRET', 'DB_HOST', 'DB_USER', 'DB_NAME'];
 const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
@@ -38,6 +39,8 @@ app.use('/api/chairs', chairRoutes);
 app.use('/api/consultorios', chairRoutes);
 app.use('/api/blocks', blockRoutes);
 app.use('/api/bloqueos', blockRoutes);
+app.use('/api/treatment-plans', treatmentPlanRoutes);
+app.use('/api/planes-tratamiento', treatmentPlanRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 app.use((error, req, res, next) => {

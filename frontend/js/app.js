@@ -20,6 +20,12 @@ const blockChairSelect = document.querySelector('#block-chair');
 const appointmentPanel = document.querySelector('#appointment-panel');
 const appointmentToggle = document.querySelector('#appointment-toggle');
 const appointmentForm = document.querySelector('#appointment-form');
+const treatmentPlanPanel = document.querySelector('#treatment-plan-panel');
+const treatmentPlanToggle = document.querySelector('#treatment-plan-toggle');
+const treatmentPlanForm = document.querySelector('#treatment-plan-form');
+const treatmentPlanPatientSelect = document.querySelector('#treatment-plan-patient');
+const treatmentPlanAttentionSelect = document.querySelector('#treatment-plan-attention');
+let cachedClinicalAttentions = [];
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 let currentUser = null;
@@ -55,6 +61,10 @@ function openDashboardForUser(user) {
   appointmentToggle.classList.toggle('hidden', !canScheduleAppointments);
   appointmentPanel.classList.add('hidden');
   appointmentToggle.setAttribute('aria-expanded', 'false');
+  const canManageTreatmentPlans = user.role === 'odontologo';
+  treatmentPlanToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  treatmentPlanPanel.classList.add('hidden');
+  treatmentPlanToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -298,6 +308,82 @@ async function loadAppointmentOptions() {
   }
 }
 
+function populateTreatmentPlanAttentions(patientId) {
+  treatmentPlanAttentionSelect.replaceChildren();
+  const defaultOption = document.createElement('option');
+  defaultOption.value = '';
+  defaultOption.textContent = 'Crear atención automáticamente';
+  treatmentPlanAttentionSelect.append(defaultOption);
+
+  const numericPatientId = Number(patientId);
+  const filtered = numericPatientId
+    ? cachedClinicalAttentions.filter((item) => Number(item.paciente_id) === numericPatientId)
+    : [];
+
+  filtered.forEach((attention) => {
+    const option = document.createElement('option');
+    option.value = attention.id;
+    const dateLabel = formatBlockDateTime(attention.fecha_atencion);
+    const reason = attention.motivo_consulta ? ` — ${attention.motivo_consulta}` : '';
+    option.textContent = `#${attention.id} (${dateLabel})${reason}`;
+    treatmentPlanAttentionSelect.append(option);
+  });
+}
+
+async function loadTreatmentPlans() {
+  const listMessage = document.querySelector('#treatment-plan-list-message');
+  const body = document.querySelector('#treatment-plans-body');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando planes de tratamiento...', false);
+
+  try {
+    const [options, plans] = await Promise.all([
+      request('/treatment-plans/options'),
+      request('/treatment-plans')
+    ]);
+
+    const selectedPatient = treatmentPlanPatientSelect.value;
+    cachedClinicalAttentions = options.attentions || [];
+    populateSelect(
+      treatmentPlanPatientSelect,
+      'Selecciona un paciente',
+      options.patients || [],
+      (patient) => `${patient.dni} — ${patient.nombres} ${patient.apellidos}`
+    );
+    if (selectedPatient
+      && Array.from(treatmentPlanPatientSelect.options).some((opt) => opt.value === selectedPatient)) {
+      treatmentPlanPatientSelect.value = selectedPatient;
+    }
+    populateTreatmentPlanAttentions(treatmentPlanPatientSelect.value);
+    treatmentPlanForm.querySelector('button[type="submit"]').disabled = !(options.patients || []).length;
+
+    if (!plans.length) {
+      showMessage(listMessage, 'No hay planes de tratamiento registrados.', false);
+      return;
+    }
+
+    plans.forEach((plan) => {
+      const row = document.createElement('tr');
+      [
+        formatBlockDateTime(plan.creado_en),
+        `${plan.paciente_dni} — ${plan.paciente}`,
+        plan.diagnostico,
+        plan.plan_propuesto,
+        plan.estado,
+        `v${plan.version}`
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -348,6 +434,14 @@ appointmentToggle.addEventListener('click', () => {
   const isHidden = appointmentPanel.classList.toggle('hidden');
   appointmentToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadAppointmentOptions();
+});
+treatmentPlanToggle.addEventListener('click', () => {
+  const isHidden = treatmentPlanPanel.classList.toggle('hidden');
+  treatmentPlanToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadTreatmentPlans();
+});
+treatmentPlanPatientSelect.addEventListener('change', () => {
+  populateTreatmentPlanAttentions(treatmentPlanPatientSelect.value);
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -410,6 +504,33 @@ appointmentForm.addEventListener('submit', async (event) => {
     appointmentForm.reset();
     showMessage(message, 'Cita agendada correctamente.', false);
     await loadAppointments();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+treatmentPlanForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#treatment-plan-message');
+  const formData = new FormData(treatmentPlanForm);
+  const payload = {
+    paciente_id: Number(formData.get('paciente_id')),
+    diagnostico: String(formData.get('diagnostico') || '').trim(),
+    plan_propuesto: String(formData.get('plan_propuesto') || '').trim(),
+    observaciones: String(formData.get('observaciones') || '').trim()
+  };
+  const attentionId = String(formData.get('atencion_clinica_id') || '').trim();
+  if (attentionId) payload.atencion_clinica_id = Number(attentionId);
+
+  showMessage(message, 'Guardando diagnóstico y plan...', false);
+  try {
+    await request('/treatment-plans', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    treatmentPlanForm.reset();
+    showMessage(message, 'Diagnóstico y plan de tratamiento registrados.', false);
+    await loadTreatmentPlans();
   } catch (error) {
     showMessage(message, error.message, true);
   }

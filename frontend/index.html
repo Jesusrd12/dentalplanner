@@ -36,6 +36,7 @@
             <p id="welcome-message" class="muted"></p>
           </div>
           <div class="heading-actions">
+            <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
             <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
             <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
@@ -229,6 +230,48 @@
             <button class="button button-primary" type="submit">Guardar cita</button>
             <p id="appointment-message" class="message" role="status" aria-live="polite"></p>
           </form>
+        </section>
+        <section id="treatment-plan-panel" class="management-panel hidden" aria-labelledby="treatment-plan-title">
+          <p class="eyebrow">HISTORIA CLÍNICA · PB05</p>
+          <h2 id="treatment-plan-title">Diagnóstico y plan de tratamiento</h2>
+          <form id="treatment-plan-form" class="management-form">
+            <div>
+              <label for="treatment-plan-patient">Paciente</label>
+              <select id="treatment-plan-patient" name="paciente_id" required></select>
+            </div>
+            <div>
+              <label for="treatment-plan-attention">Atención clínica (opcional)</label>
+              <select id="treatment-plan-attention" name="atencion_clinica_id">
+                <option value="">Crear atención automáticamente</option>
+              </select>
+            </div>
+            <div class="full-span">
+              <label for="treatment-plan-diagnosis">Diagnóstico odontológico</label>
+              <textarea id="treatment-plan-diagnosis" name="diagnostico" maxlength="5000" required></textarea>
+            </div>
+            <div class="full-span">
+              <label for="treatment-plan-proposed">Plan de tratamiento propuesto</label>
+              <textarea id="treatment-plan-proposed" name="plan_propuesto" maxlength="5000" required></textarea>
+            </div>
+            <div class="full-span">
+              <label for="treatment-plan-notes">Observaciones (opcional)</label>
+              <textarea id="treatment-plan-notes" name="observaciones" maxlength="5000"></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Guardar diagnóstico y plan</button>
+            <p id="treatment-plan-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <section class="management-list" aria-labelledby="treatment-plan-list-title">
+            <h3 id="treatment-plan-list-title">Planes de tratamiento registrados</h3>
+            <p id="treatment-plan-list-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Diagnóstico</th><th>Plan propuesto</th><th>Estado</th><th>Versión</th></tr>
+                </thead>
+                <tbody id="treatment-plans-body"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
         <div class="table-wrap">
           <table>
