@@ -37,6 +37,7 @@
           </div>
           <div class="heading-actions">
             <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
+            <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel">Procedimientos</button>
             <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
             <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
@@ -269,6 +270,52 @@
                   <tr><th>Fecha</th><th>Paciente</th><th>Diagnóstico</th><th>Plan propuesto</th><th>Estado</th><th>Versión</th></tr>
                 </thead>
                 <tbody id="treatment-plans-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section id="procedure-panel" class="management-panel hidden" aria-labelledby="procedure-title">
+          <p class="eyebrow">HISTORIA CLÍNICA · PB06</p>
+          <h2 id="procedure-title">Procedimientos realizados y observaciones</h2>
+          <form id="procedure-form" class="management-form">
+            <div>
+              <label for="procedure-attention">Atención clínica</label>
+              <select id="procedure-attention" name="atencion_clinica_id" required></select>
+            </div>
+            <div>
+              <label for="procedure-plan">Plan de tratamiento (opcional)</label>
+              <select id="procedure-plan" name="plan_tratamiento_id">
+                <option value="">Sin plan asociado</option>
+              </select>
+            </div>
+            <div>
+              <label for="procedure-name">Procedimiento realizado</label>
+              <input id="procedure-name" name="procedimiento" maxlength="255" required>
+            </div>
+            <div>
+              <label for="procedure-date">Fecha y hora (opcional)</label>
+              <input id="procedure-date" name="fecha_procedimiento" type="datetime-local">
+            </div>
+            <div class="full-span">
+              <label for="procedure-detail">Detalle del procedimiento (opcional)</label>
+              <textarea id="procedure-detail" name="detalle" maxlength="5000"></textarea>
+            </div>
+            <div class="full-span">
+              <label for="procedure-notes">Observaciones de la atención (opcional)</label>
+              <textarea id="procedure-notes" name="observaciones" maxlength="5000"></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Guardar procedimiento</button>
+            <p id="procedure-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <section class="management-list" aria-labelledby="procedure-list-title">
+            <h3 id="procedure-list-title">Procedimientos registrados</h3>
+            <p id="procedure-list-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Atención</th><th>Procedimiento</th><th>Observaciones</th></tr>
+                </thead>
+                <tbody id="procedures-body"></tbody>
               </table>
             </div>
           </section>

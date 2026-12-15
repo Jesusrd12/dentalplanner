@@ -25,7 +25,14 @@ const treatmentPlanToggle = document.querySelector('#treatment-plan-toggle');
 const treatmentPlanForm = document.querySelector('#treatment-plan-form');
 const treatmentPlanPatientSelect = document.querySelector('#treatment-plan-patient');
 const treatmentPlanAttentionSelect = document.querySelector('#treatment-plan-attention');
+const procedurePanel = document.querySelector('#procedure-panel');
+const procedureToggle = document.querySelector('#procedure-toggle');
+const procedureForm = document.querySelector('#procedure-form');
+const procedureAttentionSelect = document.querySelector('#procedure-attention');
+const procedurePlanSelect = document.querySelector('#procedure-plan');
 let cachedClinicalAttentions = [];
+let cachedProcedureAttentions = [];
+let cachedProcedurePlans = [];
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
 let currentUser = null;
@@ -65,6 +72,9 @@ function openDashboardForUser(user) {
   treatmentPlanToggle.classList.toggle('hidden', !canManageTreatmentPlans);
   treatmentPlanPanel.classList.add('hidden');
   treatmentPlanToggle.setAttribute('aria-expanded', 'false');
+  procedureToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  procedurePanel.classList.add('hidden');
+  procedureToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -384,6 +394,82 @@ async function loadTreatmentPlans() {
   }
 }
 
+function populateProcedurePlans(attentionId) {
+  procedurePlanSelect.replaceChildren();
+  const defaultOption = document.createElement('option');
+  defaultOption.value = '';
+  defaultOption.textContent = 'Sin plan asociado';
+  procedurePlanSelect.append(defaultOption);
+
+  const attention = cachedProcedureAttentions.find((item) => Number(item.id) === Number(attentionId));
+  if (!attention) return;
+
+  const matchingPlans = cachedProcedurePlans.filter(
+    (plan) => Number(plan.paciente_id) === Number(attention.paciente_id)
+  );
+  matchingPlans.forEach((plan) => {
+    const option = document.createElement('option');
+    option.value = plan.id;
+    const summary = String(plan.diagnostico || '').slice(0, 60);
+    option.textContent = `#${plan.id} (v${plan.version}, ${plan.estado}) — ${summary}`;
+    procedurePlanSelect.append(option);
+  });
+}
+
+async function loadProcedures() {
+  const listMessage = document.querySelector('#procedure-list-message');
+  const body = document.querySelector('#procedures-body');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando procedimientos...', false);
+
+  try {
+    const [options, procedures] = await Promise.all([
+      request('/procedures/options'),
+      request('/procedures')
+    ]);
+
+    const selectedAttention = procedureAttentionSelect.value;
+    cachedProcedureAttentions = options.attentions || [];
+    cachedProcedurePlans = options.plans || [];
+    populateSelect(
+      procedureAttentionSelect,
+      'Selecciona una atención clínica',
+      cachedProcedureAttentions,
+      (attention) => `#${attention.id} — ${attention.paciente_dni} ${attention.paciente} (${formatBlockDateTime(attention.fecha_atencion)})`
+    );
+    if (selectedAttention
+      && Array.from(procedureAttentionSelect.options).some((opt) => opt.value === selectedAttention)) {
+      procedureAttentionSelect.value = selectedAttention;
+    }
+    populateProcedurePlans(procedureAttentionSelect.value);
+    procedureForm.querySelector('button[type="submit"]').disabled = !cachedProcedureAttentions.length;
+
+    if (!procedures.length) {
+      showMessage(listMessage, 'No hay procedimientos registrados.', false);
+      return;
+    }
+
+    procedures.forEach((item) => {
+      const row = document.createElement('tr');
+      [
+        formatBlockDateTime(item.fecha_procedimiento),
+        `${item.paciente_dni} — ${item.paciente}`,
+        `#${item.atencion_clinica_id}`,
+        item.procedimiento,
+        item.observaciones || item.detalle || '—'
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -442,6 +528,14 @@ treatmentPlanToggle.addEventListener('click', () => {
 });
 treatmentPlanPatientSelect.addEventListener('change', () => {
   populateTreatmentPlanAttentions(treatmentPlanPatientSelect.value);
+});
+procedureToggle.addEventListener('click', () => {
+  const isHidden = procedurePanel.classList.toggle('hidden');
+  procedureToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadProcedures();
+});
+procedureAttentionSelect.addEventListener('change', () => {
+  populateProcedurePlans(procedureAttentionSelect.value);
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -531,6 +625,35 @@ treatmentPlanForm.addEventListener('submit', async (event) => {
     treatmentPlanForm.reset();
     showMessage(message, 'Diagnóstico y plan de tratamiento registrados.', false);
     await loadTreatmentPlans();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+procedureForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#procedure-message');
+  const formData = new FormData(procedureForm);
+  const payload = {
+    atencion_clinica_id: Number(formData.get('atencion_clinica_id')),
+    procedimiento: String(formData.get('procedimiento') || '').trim(),
+    detalle: String(formData.get('detalle') || '').trim(),
+    observaciones: String(formData.get('observaciones') || '').trim()
+  };
+  const planId = String(formData.get('plan_tratamiento_id') || '').trim();
+  if (planId) payload.plan_tratamiento_id = Number(planId);
+  const fecha = String(formData.get('fecha_procedimiento') || '').trim();
+  if (fecha) payload.fecha_procedimiento = fecha;
+
+  showMessage(message, 'Guardando procedimiento...', false);
+  try {
+    await request('/procedures', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    procedureForm.reset();
+    showMessage(message, 'Procedimiento clínico y observaciones registrados.', false);
+    await loadProcedures();
   } catch (error) {
     showMessage(message, error.message, true);
   }
