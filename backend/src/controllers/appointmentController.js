@@ -246,9 +246,113 @@ async function createAppointment(req, res, next) {
   }
 }
 
+const ALLOWED_APPOINTMENT_STATES = [
+  'programada',
+  'confirmada',
+  'completada',
+  'cancelada',
+  'no_asistio'
+];
+
+function validateAppointmentStatusInput(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'El cuerpo de la solicitud debe ser un objeto.' };
+  }
+
+  let estado = typeof body.estado === 'string' ? body.estado.trim().toLowerCase() : '';
+  if (estado === 'no asistió' || estado === 'no asistio') {
+    estado = 'no_asistio';
+  }
+  if (!ALLOWED_APPOINTMENT_STATES.includes(estado)) {
+    return {
+      error: 'El estado debe ser programada, confirmada, completada, cancelada o no_asistio.'
+    };
+  }
+
+  return { value: { estado } };
+}
+
+async function updateAppointmentStatus(req, res, next) {
+  const appointmentId = parseId(req.params.id);
+  if (!appointmentId) {
+    return res.status(400).json({ error: 'El identificador de la cita no es válido.' });
+  }
+
+  const validation = validateAppointmentStatusInput(req.body);
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error });
+  }
+
+  let connection;
+  let transactionStarted = false;
+  try {
+    const nextState = validation.value.estado;
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [appointments] = await connection.execute(
+      `SELECT id, estado, activo FROM Cita WHERE id = ? FOR UPDATE`,
+      [appointmentId]
+    );
+    if (!appointments.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'No se encontró la cita.' });
+    }
+    if (Number(appointments[0].activo) !== 1) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({ error: 'La cita está inactiva.' });
+    }
+
+    const previousState = appointments[0].estado;
+    await connection.execute(
+      `UPDATE Cita SET estado = ? WHERE id = ?`,
+      [nextState, appointmentId]
+    );
+    await connection.execute(
+      `INSERT INTO Auditoria_Log (usuario_id, accion, entidad, entidad_id, detalles)
+       VALUES (?, 'STATUS_CHANGE', 'Cita', ?, ?)`,
+      [
+        req.user.sub,
+        appointmentId,
+        JSON.stringify({
+          source: 'pb13-appointment-status',
+          estado_anterior: previousState,
+          estado_nuevo: nextState
+        })
+      ]
+    );
+
+    await connection.commit();
+    transactionStarted = false;
+    return res.json({
+      id: appointmentId,
+      estado: nextState,
+      message: 'Estado de la cita actualizado.'
+    });
+  } catch (error) {
+    if (transactionStarted && connection) {
+      try {
+        await connection.rollback();
+        transactionStarted = false;
+      } catch (rollbackError) {
+        return next(rollbackError);
+      }
+    }
+    return next(error);
+  } finally {
+    if (connection) connection.release();
+  }
+}
+
 module.exports = {
+  ALLOWED_APPOINTMENT_STATES,
   listAppointments,
   createAppointment,
+  updateAppointmentStatus,
   normalizeDateTime,
-  validateAppointmentInput
+  validateAppointmentInput,
+  validateAppointmentStatusInput
 };

@@ -47,6 +47,25 @@ const historyPatientSelect = document.querySelector('#history-patient');
 const historyClinicalSection = document.querySelector('#history-clinical-section');
 const agendaDateFilter = document.querySelector('#agenda-date-filter');
 const agendaClearFilter = document.querySelector('#agenda-clear-filter');
+const continuityPanel = document.querySelector('#continuity-panel');
+const continuityToggle = document.querySelector('#continuity-toggle');
+const followUpForm = document.querySelector('#followup-appointment-form');
+const followUpPatientSelect = document.querySelector('#followup-patient');
+const followUpChairSelect = document.querySelector('#followup-chair');
+const dischargeForm = document.querySelector('#discharge-form');
+const dischargePatientSelect = document.querySelector('#discharge-patient');
+const dischargePlanSelect = document.querySelector('#discharge-plan');
+const reportsPanel = document.querySelector('#reports-panel');
+const reportsToggle = document.querySelector('#reports-toggle');
+const reportsFilterForm = document.querySelector('#reports-filter-form');
+let cachedContinuityPlans = [];
+const appointmentStateLabels = [
+  ['programada', 'Programada'],
+  ['confirmada', 'Confirmada'],
+  ['completada', 'Completada'],
+  ['cancelada', 'Cancelada'],
+  ['no_asistio', 'No asistió']
+];
 let cachedClinicalAttentions = [];
 let cachedProcedureAttentions = [];
 let cachedProcedurePlans = [];
@@ -102,6 +121,12 @@ function openDashboardForUser(user) {
   historyPanel.classList.add('hidden');
   historyToggle.setAttribute('aria-expanded', 'false');
   historyClinicalSection.classList.add('hidden');
+  continuityToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  continuityPanel.classList.add('hidden');
+  continuityToggle.setAttribute('aria-expanded', 'false');
+  reportsToggle.classList.toggle('hidden', !canManageClinic);
+  reportsPanel.classList.add('hidden');
+  reportsToggle.setAttribute('aria-expanded', 'false');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -154,19 +179,38 @@ async function loadAppointments() {
       return;
     }
 
+    const canChangeAppointmentStatus = currentUser
+      && patientManagementRoles.includes(currentUser.role);
     visibleAppointments.forEach((appointment) => {
       const row = document.createElement('tr');
       [
         new Date(appointment.inicio).toLocaleString('es'),
         appointment.paciente,
         appointment.odontologo,
-        appointment.consultorio,
-        appointment.estado
+        appointment.consultorio
       ].forEach((value) => {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
       });
+      const statusCell = document.createElement('td');
+      if (canChangeAppointmentStatus) {
+        const select = document.createElement('select');
+        select.dataset.appointmentId = appointment.id;
+        select.setAttribute('aria-label', `Estado de cita ${appointment.id}`);
+        appointmentStateLabels.forEach(([value, label]) => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = label;
+          if (appointment.estado === value) option.selected = true;
+          select.append(option);
+        });
+        statusCell.append(select);
+      } else {
+        const match = appointmentStateLabels.find(([value]) => value === appointment.estado);
+        statusCell.textContent = match ? match[1] : appointment.estado;
+      }
+      row.append(statusCell);
       body.append(row);
     });
     showMessage(message, '', false);
@@ -774,6 +818,114 @@ async function loadPatientHistory(pacienteId) {
   }
 }
 
+function populateDischargePlans(patientId) {
+  dischargePlanSelect.replaceChildren();
+  const defaultOption = document.createElement('option');
+  defaultOption.value = '';
+  defaultOption.textContent = 'Sin plan asociado';
+  dischargePlanSelect.append(defaultOption);
+
+  const numericId = Number(patientId);
+  if (!numericId) return;
+  cachedContinuityPlans
+    .filter((plan) => Number(plan.paciente_id) === numericId)
+    .forEach((plan) => {
+      const option = document.createElement('option');
+      option.value = plan.id;
+      option.textContent = `#${plan.id} (v${plan.version}, ${plan.estado}) — ${String(plan.diagnostico || '').slice(0, 45)}`;
+      dischargePlanSelect.append(option);
+    });
+}
+
+async function loadContinuityData() {
+  const listMessage = document.querySelector('#discharges-list-message');
+  const body = document.querySelector('#discharges-body');
+  body.replaceChildren();
+  showMessage(listMessage, 'Cargando datos de continuidad...', false);
+
+  try {
+    const data = await request('/continuity/options');
+    const patients = data.patients || [];
+    const chairs = data.chairs || [];
+    cachedContinuityPlans = data.plans || [];
+
+    populateSelect(
+      followUpPatientSelect,
+      'Selecciona un paciente',
+      patients,
+      (p) => `${p.dni} — ${p.nombres} ${p.apellidos}`
+    );
+    populateSelect(
+      followUpChairSelect,
+      'Selecciona un sillón',
+      chairs,
+      (c) => `${c.codigo} — ${c.nombre}`
+    );
+    populateSelect(
+      dischargePatientSelect,
+      'Selecciona un paciente',
+      patients,
+      (p) => `${p.dni} — ${p.nombres} ${p.apellidos}`
+    );
+    populateDischargePlans(dischargePatientSelect.value);
+    followUpForm.querySelector('button[type="submit"]').disabled = !(patients.length && chairs.length);
+    dischargeForm.querySelector('button[type="submit"]').disabled = !patients.length;
+
+    const discharges = data.discharges || [];
+    if (!discharges.length) {
+      showMessage(listMessage, 'No hay altas clínicas registradas.', false);
+      return;
+    }
+
+    renderSimpleRows(
+      '#discharges-body',
+      discharges.map((item) => [
+        formatBlockDateTime(item.fecha_alta),
+        `${item.paciente_dni} — ${item.paciente}`,
+        item.motivo_alta,
+        item.observaciones || '—'
+      ])
+    );
+    showMessage(listMessage, '', false);
+  } catch (error) {
+    showMessage(listMessage, error.message, true);
+  }
+}
+
+async function loadControlReports() {
+  const message = document.querySelector('#reports-message');
+  const desde = document.querySelector('#report-from').value.trim();
+  const hasta = document.querySelector('#report-to').value.trim();
+  const params = new URLSearchParams();
+  if (desde) params.set('desde', desde);
+  if (hasta) params.set('hasta', hasta);
+  const query = params.toString() ? `?${params.toString()}` : '';
+
+  showMessage(message, 'Generando reportes...', false);
+  try {
+    const data = await request(`/reports${query}`);
+    renderSimpleRows(
+      '#report-attentions-body',
+      (data.atenciones_por_periodo || []).map((row) => [String(row.periodo).slice(0, 10), String(row.total)])
+    );
+    renderSimpleRows(
+      '#report-plans-body',
+      (data.planes_por_estado || []).map((row) => [row.estado, String(row.total)])
+    );
+    renderSimpleRows(
+      '#report-treatments-body',
+      (data.tratamientos_mas_frecuentes || []).map((row) => [row.procedimiento, String(row.total)])
+    );
+    renderSimpleRows(
+      '#report-appointments-body',
+      (data.citas_por_estado || []).map((row) => [row.estado, String(row.total)])
+    );
+    showMessage(message, 'Reportes actualizados.', false);
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -863,6 +1015,35 @@ historyToggle.addEventListener('click', () => {
   const isHidden = historyPanel.classList.toggle('hidden');
   historyToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadHistoryPatients();
+});
+continuityToggle.addEventListener('click', () => {
+  const isHidden = continuityPanel.classList.toggle('hidden');
+  continuityToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadContinuityData();
+});
+dischargePatientSelect.addEventListener('change', () => {
+  populateDischargePlans(dischargePatientSelect.value);
+});
+reportsToggle.addEventListener('click', () => {
+  const isHidden = reportsPanel.classList.toggle('hidden');
+  reportsToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadControlReports();
+});
+document.querySelector('#appointments-body').addEventListener('change', async (event) => {
+  const select = event.target.closest('select[data-appointment-id]');
+  if (!select) return;
+  const message = document.querySelector('#dashboard-message');
+  showMessage(message, 'Actualizando estado de cita...', false);
+  try {
+    await request(`/appointments/${encodeURIComponent(select.dataset.appointmentId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado: select.value })
+    });
+    showMessage(message, 'Estado de cita actualizado.', false);
+  } catch (error) {
+    showMessage(message, error.message, true);
+    await loadAppointments();
+  }
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -1068,6 +1249,62 @@ historyForm.addEventListener('submit', async (event) => {
   const pacienteId = Number(historyPatientSelect.value);
   if (!pacienteId) return;
   await loadPatientHistory(pacienteId);
+});
+
+followUpForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#followup-message');
+  const formData = new FormData(followUpForm);
+  showMessage(message, 'Programando siguiente cita...', false);
+
+  try {
+    await request('/continuity/next-appointment', {
+      method: 'POST',
+      body: JSON.stringify({
+        paciente_id: Number(formData.get('paciente_id')),
+        consultorio_id: Number(formData.get('consultorio_id')),
+        inicio: String(formData.get('inicio') || '').trim(),
+        fin: String(formData.get('fin') || '').trim(),
+        motivo: String(formData.get('motivo') || '').trim()
+      })
+    });
+    followUpForm.reset();
+    showMessage(message, 'Siguiente cita de continuidad programada.', false);
+    await loadAppointments();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+dischargeForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#discharge-message');
+  const formData = new FormData(dischargeForm);
+  const payload = {
+    paciente_id: Number(formData.get('paciente_id')),
+    motivo_alta: String(formData.get('motivo_alta') || '').trim(),
+    observaciones: String(formData.get('observaciones') || '').trim()
+  };
+  const planId = String(formData.get('plan_tratamiento_id') || '').trim();
+  if (planId) payload.plan_tratamiento_id = Number(planId);
+
+  showMessage(message, 'Registrando alta clínica...', false);
+  try {
+    await request('/continuity/discharge', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    dischargeForm.reset();
+    showMessage(message, 'Alta clínica registrada correctamente.', false);
+    await loadContinuityData();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+reportsFilterForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadControlReports();
 });
 
 odontologistForm.addEventListener('submit', async (event) => {

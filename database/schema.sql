@@ -351,3 +351,30 @@ SET @plan_actual_col_sql = IF(
 PREPARE plan_actual_col_stmt FROM @plan_actual_col_sql;
 EXECUTE plan_actual_col_stmt;
 DEALLOCATE PREPARE plan_actual_col_stmt;
+
+-- ============================================================================
+-- Registro de alta clínica - Sprint 5 (PB12)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS Alta_clinica (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  paciente_id BIGINT UNSIGNED NOT NULL,
+  odontologo_id BIGINT UNSIGNED NOT NULL,
+  plan_tratamiento_id BIGINT UNSIGNED NULL,
+  fecha_alta DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  motivo_alta VARCHAR(255) NOT NULL,
+  observaciones TEXT NULL,
+  creado_por BIGINT UNSIGNED NULL,
+  actualizado_por BIGINT UNSIGNED NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_alta_paciente_fecha (paciente_id, fecha_alta),
+  KEY idx_alta_odontologo (odontologo_id),
+  CONSTRAINT fk_alta_paciente FOREIGN KEY (paciente_id) REFERENCES Paciente (id),
+  CONSTRAINT fk_alta_odontologo FOREIGN KEY (odontologo_id) REFERENCES Odontologo (id),
+  CONSTRAINT fk_alta_plan FOREIGN KEY (plan_tratamiento_id) REFERENCES Plan_tratamiento (id),
+  CONSTRAINT fk_alta_creado_por FOREIGN KEY (creado_por) REFERENCES Usuario (id),
+  CONSTRAINT fk_alta_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES Usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
