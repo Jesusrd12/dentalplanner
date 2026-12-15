@@ -77,7 +77,47 @@ let cachedProcedureAttentions = [];
 let cachedProcedurePlans = [];
 const dashboardRoles = ['admin', 'asistente', 'odontologo'];
 const patientManagementRoles = ['admin', 'asistente'];
+const agendaPanel = document.querySelector('#agenda-panel');
+const agendaToggle = document.querySelector('#agenda-toggle');
 let currentUser = null;
+let activeSectionKey = 'agenda';
+
+const dashboardSections = [
+  { key: 'agenda', panel: agendaPanel, toggle: agendaToggle, onOpen: () => loadAppointments() },
+  { key: 'clinical-attention', panel: clinicalAttentionPanel, toggle: clinicalAttentionToggle, onOpen: () => loadClinicalAttentions() },
+  { key: 'treatment-plan', panel: treatmentPlanPanel, toggle: treatmentPlanToggle, onOpen: () => loadTreatmentPlans() },
+  { key: 'plan-followup', panel: planFollowupPanel, toggle: planFollowupToggle, onOpen: () => loadPlanFollowup() },
+  { key: 'consent', panel: consentPanel, toggle: consentToggle, onOpen: () => loadConsents() },
+  { key: 'procedure', panel: procedurePanel, toggle: procedureToggle, onOpen: () => loadProcedures() },
+  { key: 'continuity', panel: continuityPanel, toggle: continuityToggle, onOpen: () => loadContinuityData() },
+  { key: 'reports', panel: reportsPanel, toggle: reportsToggle, onOpen: () => loadControlReports() },
+  { key: 'history', panel: historyPanel, toggle: historyToggle, onOpen: () => loadHistoryPatients() },
+  { key: 'appointment', panel: appointmentPanel, toggle: appointmentToggle, onOpen: () => loadAppointmentOptions() },
+  { key: 'blocks', panel: blockManagementPanel, toggle: blockManagementToggle, onOpen: () => loadBlockManagement() },
+  { key: 'clinic', panel: clinicManagementPanel, toggle: clinicManagementToggle, onOpen: () => loadClinicManagement() },
+  {
+    key: 'patient',
+    panel: patientPanel,
+    toggle: patientFormToggle,
+    onOpen: () => {
+      const dniInput = document.querySelector('#patient-dni');
+      if (dniInput) dniInput.focus();
+    }
+  }
+];
+
+function activateSection(targetKey, { load = true } = {}) {
+  const target = dashboardSections.find((section) => section.key === targetKey) || dashboardSections[0];
+  dashboardSections.forEach((section) => {
+    const isTarget = section.key === target.key;
+    if (section.panel) section.panel.classList.toggle('hidden', !isTarget);
+    if (section.toggle) section.toggle.setAttribute('aria-expanded', String(isTarget));
+  });
+  activeSectionKey = target.key;
+  if (load && target.onOpen) {
+    target.onOpen();
+  }
+}
 
 function setAuthenticated(isAuthenticated) {
   loginView.classList.toggle('hidden', isAuthenticated);
@@ -102,47 +142,25 @@ function openDashboardForUser(user) {
 
   const canManagePatients = patientManagementRoles.includes(user.role);
   patientFormToggle.classList.toggle('hidden', !canManagePatients);
-  patientPanel.classList.add('hidden');
-  patientFormToggle.setAttribute('aria-expanded', 'false');
   const canManageClinic = user.role === 'admin';
   clinicManagementToggle.classList.toggle('hidden', !canManageClinic);
-  clinicManagementPanel.classList.add('hidden');
-  clinicManagementToggle.setAttribute('aria-expanded', 'false');
   currentUser = user;
+  agendaToggle.classList.toggle('hidden', !dashboardRoles.includes(user.role));
   blockManagementToggle.classList.toggle('hidden', !dashboardRoles.includes(user.role));
-  blockManagementPanel.classList.add('hidden');
-  blockManagementToggle.setAttribute('aria-expanded', 'false');
   blockFormPanel.classList.toggle('hidden', user.role === 'odontologo');
   const canScheduleAppointments = patientManagementRoles.includes(user.role);
   appointmentToggle.classList.toggle('hidden', !canScheduleAppointments);
-  appointmentPanel.classList.add('hidden');
-  appointmentToggle.setAttribute('aria-expanded', 'false');
   const canManageTreatmentPlans = user.role === 'odontologo';
   clinicalAttentionToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  clinicalAttentionPanel.classList.add('hidden');
-  clinicalAttentionToggle.setAttribute('aria-expanded', 'false');
   treatmentPlanToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  treatmentPlanPanel.classList.add('hidden');
-  treatmentPlanToggle.setAttribute('aria-expanded', 'false');
   procedureToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  procedurePanel.classList.add('hidden');
-  procedureToggle.setAttribute('aria-expanded', 'false');
   consentToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  consentPanel.classList.add('hidden');
-  consentToggle.setAttribute('aria-expanded', 'false');
   planFollowupToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  planFollowupPanel.classList.add('hidden');
-  planFollowupToggle.setAttribute('aria-expanded', 'false');
   historyToggle.classList.toggle('hidden', !dashboardRoles.includes(user.role));
-  historyPanel.classList.add('hidden');
-  historyToggle.setAttribute('aria-expanded', 'false');
   historyClinicalSection.classList.add('hidden');
   continuityToggle.classList.toggle('hidden', !canManageTreatmentPlans);
-  continuityPanel.classList.add('hidden');
-  continuityToggle.setAttribute('aria-expanded', 'false');
   reportsToggle.classList.toggle('hidden', !canManageClinic);
-  reportsPanel.classList.add('hidden');
-  reportsToggle.setAttribute('aria-expanded', 'false');
+  activateSection('agenda', { load: false });
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   if (userRoleBadge) {
     const roleNames = {
@@ -1088,78 +1106,31 @@ document.querySelector('#login-form').addEventListener('submit', async (event) =
 });
 
 logoutButton.addEventListener('click', signOut);
-document.querySelector('#refresh-button').addEventListener('click', loadAppointments);
+document.querySelector('#refresh-button').addEventListener('click', () => {
+  activateSection(activeSectionKey, { load: true });
+});
 agendaDateFilter.addEventListener('change', loadAppointments);
 agendaClearFilter.addEventListener('click', () => {
   agendaDateFilter.value = '';
   loadAppointments();
 });
-clinicManagementToggle.addEventListener('click', () => {
-  const isHidden = clinicManagementPanel.classList.toggle('hidden');
-  clinicManagementToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadClinicManagement();
-});
-blockManagementToggle.addEventListener('click', () => {
-  const isHidden = blockManagementPanel.classList.toggle('hidden');
-  blockManagementToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadBlockManagement();
-});
-appointmentToggle.addEventListener('click', () => {
-  const isHidden = appointmentPanel.classList.toggle('hidden');
-  appointmentToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadAppointmentOptions();
-});
-treatmentPlanToggle.addEventListener('click', () => {
-  const isHidden = treatmentPlanPanel.classList.toggle('hidden');
-  treatmentPlanToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadTreatmentPlans();
-});
-clinicalAttentionToggle.addEventListener('click', () => {
-  const isHidden = clinicalAttentionPanel.classList.toggle('hidden');
-  clinicalAttentionToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadClinicalAttentions();
+dashboardSections.forEach((section) => {
+  if (!section.toggle) return;
+  section.toggle.addEventListener('click', () => {
+    activateSection(section.key, { load: true });
+  });
 });
 treatmentPlanPatientSelect.addEventListener('change', () => {
   populateTreatmentPlanAttentions(treatmentPlanPatientSelect.value);
 });
-procedureToggle.addEventListener('click', () => {
-  const isHidden = procedurePanel.classList.toggle('hidden');
-  procedureToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadProcedures();
-});
 procedureAttentionSelect.addEventListener('change', () => {
   populateProcedurePlans(procedureAttentionSelect.value);
-});
-consentToggle.addEventListener('click', () => {
-  const isHidden = consentPanel.classList.toggle('hidden');
-  consentToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadConsents();
-});
-planFollowupToggle.addEventListener('click', () => {
-  const isHidden = planFollowupPanel.classList.toggle('hidden');
-  planFollowupToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadPlanFollowup();
 });
 versionPlanSelect.addEventListener('change', () => {
   loadPlanVersions(versionPlanSelect.value);
 });
-historyToggle.addEventListener('click', () => {
-  const isHidden = historyPanel.classList.toggle('hidden');
-  historyToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadHistoryPatients();
-});
-continuityToggle.addEventListener('click', () => {
-  const isHidden = continuityPanel.classList.toggle('hidden');
-  continuityToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadContinuityData();
-});
 dischargePatientSelect.addEventListener('change', () => {
   populateDischargePlans(dischargePatientSelect.value);
-});
-reportsToggle.addEventListener('click', () => {
-  const isHidden = reportsPanel.classList.toggle('hidden');
-  reportsToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) loadControlReports();
 });
 document.querySelector('#appointments-body').addEventListener('change', async (event) => {
   const select = event.target.closest('select[data-appointment-id]');
@@ -1176,11 +1147,6 @@ document.querySelector('#appointments-body').addEventListener('change', async (e
     showMessage(message, error.message, true);
     await loadAppointments();
   }
-});
-patientFormToggle.addEventListener('click', () => {
-  const isHidden = patientPanel.classList.toggle('hidden');
-  patientFormToggle.setAttribute('aria-expanded', String(!isHidden));
-  if (!isHidden) document.querySelector('#patient-dni').focus();
 });
 
 patientSearchForm.addEventListener('submit', async (event) => {
