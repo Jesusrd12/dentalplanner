@@ -37,8 +37,10 @@
           </div>
           <div class="heading-actions">
             <button id="treatment-plan-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="treatment-plan-panel">Diagnóstico y plan</button>
+            <button id="plan-followup-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="plan-followup-panel">Pendientes y versiones</button>
             <button id="consent-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="consent-panel">Consentimiento informado</button>
             <button id="procedure-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="procedure-panel">Procedimientos</button>
+            <button id="history-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="history-panel">Historial paciente</button>
             <button id="appointment-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="appointment-panel">Agendar cita</button>
             <button id="manage-blocks-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="block-management-panel">Bloqueos de sillón</button>
             <button id="manage-clinic-toggle" class="button button-secondary hidden" type="button" aria-expanded="false" aria-controls="clinic-management-panel">Administrar clínica</button>
@@ -360,6 +362,152 @@
               </table>
             </div>
           </section>
+        </section>
+        <section id="plan-followup-panel" class="management-panel hidden" aria-labelledby="plan-followup-title">
+          <p class="eyebrow">SEGUIMIENTO Y VERSIONADO · PB09 / PB10</p>
+          <h2 id="plan-followup-title">Planes pendientes y versiones</h2>
+          <section class="management-list" aria-labelledby="pending-plans-title">
+            <h3 id="pending-plans-title">Planes pendientes de aceptación (PB09)</h3>
+            <p id="pending-plans-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Paciente</th><th>Diagnóstico</th><th>Plan propuesto</th><th>Versión</th></tr>
+                </thead>
+                <tbody id="pending-plans-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <div class="management-grid">
+            <section aria-labelledby="plan-decision-title">
+              <h3 id="plan-decision-title">Registrar decisión del paciente (PB09)</h3>
+              <form id="plan-decision-form" class="management-form">
+                <div class="full-span">
+                  <label for="decision-plan">Plan pendiente</label>
+                  <select id="decision-plan" name="plan_id" required></select>
+                </div>
+                <div class="full-span">
+                  <label for="decision-value">Decisión</label>
+                  <select id="decision-value" name="decision" required>
+                    <option value="aceptado">Aceptado</option>
+                    <option value="rechazado">Rechazado</option>
+                  </select>
+                </div>
+                <div class="full-span">
+                  <label for="decision-comment">Comentario / observaciones</label>
+                  <textarea id="decision-comment" name="comentario" maxlength="5000" required></textarea>
+                </div>
+                <button class="button button-primary" type="submit">Registrar decisión</button>
+                <p id="decision-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section aria-labelledby="plan-version-title">
+              <h3 id="plan-version-title">Modificar plan — Nueva versión (PB10)</h3>
+              <form id="plan-version-form" class="management-form">
+                <div class="full-span">
+                  <label for="version-plan">Plan a modificar</label>
+                  <select id="version-plan" name="plan_id" required></select>
+                </div>
+                <div class="full-span">
+                  <label for="version-diagnosis">Nuevo diagnóstico</label>
+                  <textarea id="version-diagnosis" name="diagnostico" maxlength="5000" required></textarea>
+                </div>
+                <div class="full-span">
+                  <label for="version-proposed">Nuevo plan propuesto</label>
+                  <textarea id="version-proposed" name="plan_propuesto" maxlength="5000" required></textarea>
+                </div>
+                <div class="full-span">
+                  <label for="version-notes">Motivo / observaciones (opcional)</label>
+                  <textarea id="version-notes" name="observaciones" maxlength="5000"></textarea>
+                </div>
+                <button class="button button-primary" type="submit">Crear nueva versión</button>
+                <p id="version-message" class="message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+          </div>
+          <section class="management-list" aria-labelledby="plan-versions-list-title">
+            <h3 id="plan-versions-list-title">Historial de versiones del plan seleccionado (PB10)</h3>
+            <p id="plan-versions-message" class="message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Versión</th><th>Vigencia</th><th>Fecha</th><th>Diagnóstico</th><th>Plan propuesto</th><th>Estado</th></tr>
+                </thead>
+                <tbody id="plan-versions-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section id="history-panel" class="management-panel hidden" aria-labelledby="history-title">
+          <p class="eyebrow">HISTORIAL · PB07</p>
+          <h2 id="history-title">Historial de atenciones por rol</h2>
+          <form id="history-form" class="patient-search-form">
+            <div>
+              <label for="history-patient">Paciente</label>
+              <select id="history-patient" name="paciente_id" required></select>
+            </div>
+            <button class="button button-primary" type="submit">Consultar historial</button>
+            <p id="history-message" class="message" role="status" aria-live="polite"></p>
+          </form>
+          <p id="history-role-notice" class="muted"></p>
+          <p id="history-patient-summary" class="muted"></p>
+          <section class="management-list" aria-labelledby="history-appointments-title">
+            <h3 id="history-appointments-title">Citas del paciente</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Inicio</th><th>Odontólogo</th><th>Consultorio</th><th>Estado</th><th>Motivo</th></tr>
+                </thead>
+                <tbody id="history-appointments-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <div id="history-clinical-section" class="hidden">
+            <section class="management-list" aria-labelledby="history-attentions-title">
+              <h3 id="history-attentions-title">Atenciones clínicas</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Fecha</th><th>Odontólogo</th><th>Motivo</th><th>Anamnesis</th><th>Examen bucal</th></tr>
+                  </thead>
+                  <tbody id="history-attentions-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="history-plans-title">
+              <h3 id="history-plans-title">Planes de tratamiento</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Fecha</th><th>Versión</th><th>Vigencia</th><th>Diagnóstico</th><th>Plan propuesto</th><th>Estado</th></tr>
+                  </thead>
+                  <tbody id="history-plans-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="history-consents-title">
+              <h3 id="history-consents-title">Consentimientos informados</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Fecha</th><th>Plan</th><th>Estado</th><th>Observaciones</th></tr>
+                  </thead>
+                  <tbody id="history-consents-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="management-list" aria-labelledby="history-procedures-title">
+              <h3 id="history-procedures-title">Procedimientos realizados</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Fecha</th><th>Odontólogo</th><th>Procedimiento</th><th>Observaciones</th></tr>
+                  </thead>
+                  <tbody id="history-procedures-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
         </section>
         <div class="table-wrap">
           <table>

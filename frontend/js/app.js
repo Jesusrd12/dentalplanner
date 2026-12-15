@@ -34,6 +34,17 @@ const consentPanel = document.querySelector('#consent-panel');
 const consentToggle = document.querySelector('#consent-toggle');
 const consentForm = document.querySelector('#consent-form');
 const consentPlanSelect = document.querySelector('#consent-plan');
+const planFollowupPanel = document.querySelector('#plan-followup-panel');
+const planFollowupToggle = document.querySelector('#plan-followup-toggle');
+const planDecisionForm = document.querySelector('#plan-decision-form');
+const decisionPlanSelect = document.querySelector('#decision-plan');
+const planVersionForm = document.querySelector('#plan-version-form');
+const versionPlanSelect = document.querySelector('#version-plan');
+const historyPanel = document.querySelector('#history-panel');
+const historyToggle = document.querySelector('#history-toggle');
+const historyForm = document.querySelector('#history-form');
+const historyPatientSelect = document.querySelector('#history-patient');
+const historyClinicalSection = document.querySelector('#history-clinical-section');
 let cachedClinicalAttentions = [];
 let cachedProcedureAttentions = [];
 let cachedProcedurePlans = [];
@@ -82,6 +93,13 @@ function openDashboardForUser(user) {
   consentToggle.classList.toggle('hidden', !canManageTreatmentPlans);
   consentPanel.classList.add('hidden');
   consentToggle.setAttribute('aria-expanded', 'false');
+  planFollowupToggle.classList.toggle('hidden', !canManageTreatmentPlans);
+  planFollowupPanel.classList.add('hidden');
+  planFollowupToggle.setAttribute('aria-expanded', 'false');
+  historyToggle.classList.toggle('hidden', !dashboardRoles.includes(user.role));
+  historyPanel.classList.add('hidden');
+  historyToggle.setAttribute('aria-expanded', 'false');
+  historyClinicalSection.classList.add('hidden');
   document.querySelector('#welcome-message').textContent = `Sesión iniciada: ${user.nombre}`;
   setAuthenticated(true);
   return true;
@@ -535,6 +553,215 @@ async function loadConsents() {
   }
 }
 
+async function loadPlanVersions(planId) {
+  const body = document.querySelector('#plan-versions-body');
+  const message = document.querySelector('#plan-versions-message');
+  body.replaceChildren();
+  if (!planId) {
+    showMessage(message, 'Selecciona un plan para ver su historial de versiones.', false);
+    return;
+  }
+
+  showMessage(message, 'Cargando versiones...', false);
+  try {
+    const versions = await request(`/treatment-plans/${encodeURIComponent(planId)}/versions`);
+    if (!versions.length) {
+      showMessage(message, 'No hay versiones registradas para este plan.', false);
+      return;
+    }
+
+    versions.forEach((item) => {
+      const row = document.createElement('tr');
+      [
+        `v${item.version}`,
+        Number(item.es_actual) === 1 ? 'Vigente' : 'Histórica',
+        formatBlockDateTime(item.creado_en),
+        item.diagnostico,
+        item.plan_propuesto,
+        item.estado
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    showMessage(message, '', false);
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+}
+
+async function loadPlanFollowup() {
+  const pendingBody = document.querySelector('#pending-plans-body');
+  const pendingMessage = document.querySelector('#pending-plans-message');
+  pendingBody.replaceChildren();
+  showMessage(pendingMessage, 'Cargando planes pendientes...', false);
+
+  try {
+    const [pendingPlans, allPlans] = await Promise.all([
+      request('/treatment-plans/pending'),
+      request('/treatment-plans')
+    ]);
+
+    const currentPlans = allPlans.filter((plan) => Number(plan.es_actual) !== 0);
+    populateSelect(
+      decisionPlanSelect,
+      'Selecciona un plan pendiente',
+      pendingPlans,
+      (plan) => `#${plan.id} (v${plan.version}) — ${plan.paciente_dni} ${plan.paciente}: ${String(plan.diagnostico || '').slice(0, 45)}`
+    );
+    planDecisionForm.querySelector('button[type="submit"]').disabled = !pendingPlans.length;
+
+    const selectedVersionPlan = versionPlanSelect.value;
+    populateSelect(
+      versionPlanSelect,
+      'Selecciona un plan vigente',
+      currentPlans,
+      (plan) => `#${plan.id} (v${plan.version}, ${plan.estado}) — ${plan.paciente_dni} ${plan.paciente}`
+    );
+    if (selectedVersionPlan
+      && Array.from(versionPlanSelect.options).some((opt) => opt.value === selectedVersionPlan)) {
+      versionPlanSelect.value = selectedVersionPlan;
+    }
+    planVersionForm.querySelector('button[type="submit"]').disabled = !currentPlans.length;
+
+    if (!pendingPlans.length) {
+      showMessage(pendingMessage, 'No hay planes pendientes de aceptación.', false);
+    } else {
+      pendingPlans.forEach((plan) => {
+        const row = document.createElement('tr');
+        [
+          formatBlockDateTime(plan.creado_en),
+          `${plan.paciente_dni} — ${plan.paciente}`,
+          plan.diagnostico,
+          plan.plan_propuesto,
+          `v${plan.version}`
+        ].forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        });
+        pendingBody.append(row);
+      });
+      showMessage(pendingMessage, '', false);
+    }
+
+    await loadPlanVersions(versionPlanSelect.value);
+  } catch (error) {
+    showMessage(pendingMessage, error.message, true);
+  }
+}
+
+async function loadHistoryPatients() {
+  const message = document.querySelector('#history-message');
+  try {
+    const patients = await request('/history/patients');
+    populateSelect(
+      historyPatientSelect,
+      'Selecciona un paciente',
+      patients,
+      (patient) => `${patient.dni} — ${patient.nombres} ${patient.apellidos}`
+    );
+    historyForm.querySelector('button[type="submit"]').disabled = !patients.length;
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+}
+
+function renderSimpleRows(tbodySelector, rows) {
+  const body = document.querySelector(tbodySelector);
+  body.replaceChildren();
+  rows.forEach((values) => {
+    const row = document.createElement('tr');
+    values.forEach((value) => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    });
+    body.append(row);
+  });
+}
+
+async function loadPatientHistory(pacienteId) {
+  const message = document.querySelector('#history-message');
+  const notice = document.querySelector('#history-role-notice');
+  const summary = document.querySelector('#history-patient-summary');
+  showMessage(message, 'Consultando historial...', false);
+
+  try {
+    const data = await request(`/history/patient/${encodeURIComponent(pacienteId)}`);
+    notice.textContent = data.notice || '';
+    const p = data.patient;
+    let summaryText = `Paciente: ${p.nombres} ${p.apellidos} | DNI: ${p.dni} | Correo: ${p.email || '—'}`;
+    if (data.summary) {
+      summaryText += ` | Atenciones: ${data.summary.total_atenciones} | Planes: ${data.summary.total_planes} (pendientes: ${data.summary.planes_pendientes}) | Procedimientos: ${data.summary.total_procedimientos}`;
+    } else if (data.clinical_record && data.clinical_record.numero_historia) {
+      summaryText += ` | Historia clínica: ${data.clinical_record.numero_historia}`;
+    }
+    summary.textContent = summaryText;
+
+    renderSimpleRows(
+      '#history-appointments-body',
+      (data.appointments || []).map((c) => [
+        formatBlockDateTime(c.inicio),
+        c.odontologo,
+        c.consultorio,
+        c.estado,
+        c.motivo || '—'
+      ])
+    );
+
+    const hasClinical = Boolean(data.clinical_access);
+    historyClinicalSection.classList.toggle('hidden', !hasClinical);
+    if (hasClinical) {
+      renderSimpleRows(
+        '#history-attentions-body',
+        (data.attentions || []).map((a) => [
+          formatBlockDateTime(a.fecha_atencion),
+          a.odontologo,
+          a.motivo_consulta || '—',
+          a.anamnesis,
+          a.examen_bucal
+        ])
+      );
+      renderSimpleRows(
+        '#history-plans-body',
+        (data.treatment_plans || []).map((pt) => [
+          formatBlockDateTime(pt.creado_en),
+          `v${pt.version}`,
+          Number(pt.es_actual) === 1 ? 'Vigente' : 'Histórica',
+          pt.diagnostico,
+          pt.plan_propuesto,
+          pt.estado
+        ])
+      );
+      renderSimpleRows(
+        '#history-consents-body',
+        (data.consents || []).map((ci) => [
+          formatBlockDateTime(ci.fecha_decision || ci.creado_en),
+          `#${ci.plan_tratamiento_id} (v${ci.version})`,
+          ci.estado,
+          ci.observaciones || '—'
+        ])
+      );
+      renderSimpleRows(
+        '#history-procedures-body',
+        (data.procedures || []).map((pc) => [
+          formatBlockDateTime(pc.fecha_procedimiento),
+          pc.odontologo,
+          pc.procedimiento,
+          pc.observaciones || pc.detalle || '—'
+        ])
+      );
+    }
+
+    showMessage(message, 'Historial cargado correctamente.', false);
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+}
+
 async function loadDashboardData(user) {
   await loadAppointments();
   if (user.role === 'admin') {
@@ -606,6 +833,19 @@ consentToggle.addEventListener('click', () => {
   const isHidden = consentPanel.classList.toggle('hidden');
   consentToggle.setAttribute('aria-expanded', String(!isHidden));
   if (!isHidden) loadConsents();
+});
+planFollowupToggle.addEventListener('click', () => {
+  const isHidden = planFollowupPanel.classList.toggle('hidden');
+  planFollowupToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadPlanFollowup();
+});
+versionPlanSelect.addEventListener('change', () => {
+  loadPlanVersions(versionPlanSelect.value);
+});
+historyToggle.addEventListener('click', () => {
+  const isHidden = historyPanel.classList.toggle('hidden');
+  historyToggle.setAttribute('aria-expanded', String(!isHidden));
+  if (!isHidden) loadHistoryPatients();
 });
 patientFormToggle.addEventListener('click', () => {
   const isHidden = patientPanel.classList.toggle('hidden');
@@ -753,6 +993,64 @@ consentForm.addEventListener('submit', async (event) => {
   } catch (error) {
     showMessage(message, error.message, true);
   }
+});
+
+planDecisionForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#decision-message');
+  const formData = new FormData(planDecisionForm);
+  const planId = Number(formData.get('plan_id'));
+  showMessage(message, 'Registrando decisión...', false);
+
+  try {
+    await request(`/treatment-plans/${encodeURIComponent(planId)}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({
+        decision: String(formData.get('decision') || '').trim(),
+        comentario: String(formData.get('comentario') || '').trim()
+      })
+    });
+    planDecisionForm.reset();
+    showMessage(message, 'Decisión registrada y consentimiento actualizado.', false);
+    await loadPlanFollowup();
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+planVersionForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = document.querySelector('#version-message');
+  const formData = new FormData(planVersionForm);
+  const planId = Number(formData.get('plan_id'));
+  showMessage(message, 'Creando nueva versión...', false);
+
+  try {
+    const result = await request(`/treatment-plans/${encodeURIComponent(planId)}/versions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        diagnostico: String(formData.get('diagnostico') || '').trim(),
+        plan_propuesto: String(formData.get('plan_propuesto') || '').trim(),
+        observaciones: String(formData.get('observaciones') || '').trim()
+      })
+    });
+    planVersionForm.reset();
+    showMessage(message, result.message || 'Nueva versión registrada.', false);
+    await loadPlanFollowup();
+    if (result.id) {
+      versionPlanSelect.value = String(result.id);
+      await loadPlanVersions(result.id);
+    }
+  } catch (error) {
+    showMessage(message, error.message, true);
+  }
+});
+
+historyForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const pacienteId = Number(historyPatientSelect.value);
+  if (!pacienteId) return;
+  await loadPatientHistory(pacienteId);
 });
 
 odontologistForm.addEventListener('submit', async (event) => {
